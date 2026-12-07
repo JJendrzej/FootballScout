@@ -1,0 +1,93 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using ScoutApp.Api.Domain;
+
+namespace ScoutApp.Api.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<PlayerSeasonStats> PlayerSeasonStats => Set<PlayerSeasonStats>();
+    public DbSet<Note> Notes => Set<Note>();
+    public DbSet<WatchlistEntry> WatchlistEntries => Set<WatchlistEntry>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        b.Entity<Team>(e =>
+        {
+            e.Property(t => t.Name).HasMaxLength(120).IsRequired();
+            e.Property(t => t.ShortName).HasMaxLength(10);
+            e.Property(t => t.ExternalId).HasMaxLength(50);
+            e.HasIndex(t => t.ExternalId).IsUnique(); // upsert drużyn z ETL
+        });
+
+        b.Entity<Player>(e =>
+        {
+            e.Property(p => p.FirstName).HasMaxLength(100).IsRequired();
+            e.Property(p => p.LastName).HasMaxLength(100).IsRequired();
+            e.Property(p => p.Nationality).HasMaxLength(80);
+            e.Property(p => p.ExternalId).HasMaxLength(50);
+            e.Property(p => p.PhotoUrl).HasMaxLength(500);
+            e.Property(p => p.Source).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.Position).HasConversion<string>().HasMaxLength(32);
+            e.Property(p => p.Foot).HasConversion<string>().HasMaxLength(8);
+            e.Property(p => p.MarketValueEur).HasPrecision(14, 2);
+
+            //Upsert przy ponownym imporcie idzie po Source, ExternalId
+            e.HasIndex(p => new { p.Source, p.ExternalId }).IsUnique();
+            e.HasIndex(p => p.LastName);
+
+            e.HasOne(p => p.Team).WithMany(t => t.Players)
+                .HasForeignKey(p => p.TeamId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<PlayerSeasonStats>(e =>
+        {
+            e.Property(s => s.Season).HasMaxLength(20).IsRequired();
+            e.Property(s => s.Competition).HasMaxLength(80).IsRequired();
+            e.HasIndex(s => new { s.PlayerId, s.Season, s.Competition }).IsUnique();
+            e.HasOne(s => s.Player).WithMany(p => p.SeasonStats)
+                .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Note>(e =>
+        {
+            e.Property(n => n.Content).HasMaxLength(4000).IsRequired();
+            e.HasOne(n => n.Player).WithMany(p => p.Notes)
+                .HasForeignKey(n => n.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<WatchlistEntry>(e =>
+        {
+            e.HasIndex(w => w.PlayerId).IsUnique();
+            e.HasOne(w => w.Player).WithOne(p => p.WatchlistEntry)
+                .HasForeignKey<WatchlistEntry>(w => w.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        ApplySnakeCaseNames(b);
+    }
+
+    /// <summary>
+    /// Nazwy tabel i kolumn w snake_case (players, player_season_stats,...),
+    /// żeby ETL i ręczne zapytania SQL nie wymagały cudzysłowów
+    /// </summary>
+    private static void ApplySnakeCaseNames(ModelBuilder b)
+    {
+        foreach (var entity in b.Model.GetEntityTypes())
+        {
+            entity.SetTableName(ToSnake(entity.GetTableName()!));
+            foreach (var prop in entity.GetProperties())
+                prop.SetColumnName(ToSnake(prop.Name));
+            foreach (var key in entity.GetKeys())
+                key.SetName(ToSnake(key.GetName()!));
+            foreach (var fk in entity.GetForeignKeys())
+                fk.SetConstraintName(ToSnake(fk.GetConstraintName()!));
+            foreach (var index in entity.GetIndexes())
+                index.SetDatabaseName(ToSnake(index.GetDatabaseName()!));
+        }
+    }
+
+    private static string ToSnake(string name) =>
+        Regex.Replace(name, "([a-z0-9])([A-Z])", "$1_$2").ToLowerInvariant();
+}

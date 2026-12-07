@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api'
+import { Avatar, ErrorBox, Loading, PercentileBar, WatchButton } from '../components/Common'
+import { NotesPanel } from '../components/NotesPanel'
+import { RadarProfile } from '../components/RadarProfile'
+import { useMeta } from '../hooks'
+import { footLabel, formatDate, formatEur, formatNumber, positionLabel } from '../format'
+import type { MetricValue, PlayerDetail } from '../types'
+
+export function PlayerDetailPage() {
+  const { id } = useParams()
+  const playerId = Number(id)
+  const meta = useMeta()
+  const navigate = useNavigate()
+  const [player, setPlayer] = useState<PlayerDetail | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setPlayer(null)
+    api.player(playerId).then(setPlayer).catch((e: Error) => setError(e.message))
+  }, [playerId])
+
+  if (error) return <ErrorBox message={error} />
+  if (!player) return <Loading />
+
+  const fullName = `${player.firstName} ${player.lastName}`
+
+  async function handleDelete() {
+    if (!window.confirm(`Usunąć zawodnika ${fullName}? Tej operacji nie można cofnąć.`)) return
+    try {
+      await api.deletePlayer(playerId)
+      navigate('/players')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <div className="detail">
+      <Link to="/players" className="back">← Lista zawodników</Link>
+
+      <section className="card profile">
+        <Avatar name={fullName} photoUrl={player.photoUrl} size={96} />
+        <div className="profile-main">
+          <div className="profile-title">
+            <h1>{fullName}</h1>
+            {player.source === 'Manual'
+              ? <span className="badge">dodany ręcznie</span>
+              : <span className="badge import" title={`ID źródłowe: ${player.externalId ?? '—'}`}>z importu</span>}
+          </div>
+          <p className="muted">
+            {positionLabel(meta, player.position)}
+            {player.teamName && <> · {player.teamName}</>}
+          </p>
+          <dl className="facts">
+            <div><dt>Data urodzenia</dt><dd>{formatDate(player.birthDate)}</dd></div>
+            <div><dt>Narodowość</dt><dd>{player.nationality ?? '—'}</dd></div>
+            <div><dt>Wzrost</dt><dd>{player.heightCm ? `${player.heightCm} cm` : '—'}</dd></div>
+            <div><dt>Noga</dt><dd>{footLabel(meta, player.foot)}</dd></div>
+            <div><dt>Wartość</dt><dd>{formatEur(player.marketValueEur)}</dd></div>
+          </dl>
+        </div>
+        <div className="profile-actions">
+          <WatchButton playerId={player.id} watched={player.isWatched} withLabel />
+          <Link to={`/players/${player.id}/edit`} className="btn ghost">Edytuj</Link>
+          {player.source === 'Manual' && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
+        </div>
+      </section>
+
+      {player.stats ? (
+        <StatsSection player={player} />
+      ) : (
+        <section className="card">
+          <h2>Statystyki</h2>
+          <p className="muted">
+            Brak statystyk dla tego zawodnika. Zawodnicy dodani ręcznie nie mają danych meczowych –
+            ocena opiera się na notatkach skauta.
+          </p>
+        </section>
+      )}
+
+      <NotesPanel playerId={player.id} />
+    </div>
+  )
+}
+
+function StatsSection({ player }: { player: PlayerDetail }) {
+  const stats = player.stats!
+  const groups = new Map<string, MetricValue[]>()
+  for (const m of stats.metrics) {
+    if (!groups.has(m.group)) groups.set(m.group, [])
+    groups.get(m.group)!.push(m)
+  }
+
+  return (
+    <>
+      <section className="tiles">
+        <Tile label="Mecze" value={stats.matches} />
+        <Tile label="Minuty" value={formatNumber(stats.minutes)} />
+        {player.position === 'Goalkeeper' ? (
+          <>
+            <Tile label="Czyste konta" value={stats.cleanSheets} />
+            <Tile label="Stracone gole" value={stats.goalsConceded} />
+          </>
+        ) : (
+          <>
+            <Tile label="Gole" value={stats.goals} />
+            <Tile label="Asysty" value={stats.assists} />
+          </>
+        )}
+      </section>
+
+      <div className="stats-grid">
+        <section className="card">
+          <h2>Profil percentylowy</h2>
+          <p className="muted small">
+            Percentyl względem {stats.comparisonGroupSize} zawodników na tej samej pozycji
+            (sezon {stats.season}, min. {stats.minMinutes} minut).
+          </p>
+          {stats.belowMinimumMinutes && (
+            <div className="warn">
+              Zawodnik rozegrał tylko {stats.minutes} minut – poniżej progu {stats.minMinutes}.
+              Wartości /90 przy tak małej próbie są mało wiarygodne.
+            </div>
+          )}
+          <RadarProfile metrics={stats.metrics} keys={player.radarKeys} />
+        </section>
+
+        <section className="card">
+          <h2>Statystyki szczegółowe</h2>
+          {[...groups.entries()].map(([group, metrics]) => (
+            <div key={group} className="metric-group">
+              <h3>{group}</h3>
+              <table className="metrics">
+                <tbody>
+                  {metrics.map((m) => (
+                    <tr key={m.key}>
+                      <td>{m.label}</td>
+                      <td className="num value">
+                        {m.value == null ? <span className="muted">brak</span> : formatNumber(m.value, m.decimals)}
+                        <span className="unit"> {m.unit}</span>
+                      </td>
+                      <td className="pct-cell"><PercentileBar percentile={m.percentile} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </section>
+      </div>
+    </>
+  )
+}
+
+function Tile({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="tile card">
+      <div className="tile-value">{value}</div>
+      <div className="tile-label">{label}</div>
+    </div>
+  )
+}

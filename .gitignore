@@ -1,0 +1,28 @@
+# Surowe dane Hudl StatsBomb
+data/raw/
+data/processed/
+*.json.gz
+etl/output/
+
+# .NET
+**/bin/
+**/obj/
+*.user
+.vs/
+
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# Środowisko / sekrety
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ScoutApp.Api/ScoutApp.Api.csproj" />
+  <Project Path="ScoutApp.Tests/ScoutApp.Tests.csproj" />
+</Solution>
