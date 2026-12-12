@@ -1,4 +1,5 @@
-using ScoutApp.Api.Domain;
+using ScoutApp.Api.Domain.Entities;
+using ScoutApp.Api.Domain.Enums;
 using ScoutApp.Api.Dtos;
 
 namespace ScoutApp.Api.Services;
