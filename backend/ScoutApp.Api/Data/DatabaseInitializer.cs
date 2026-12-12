@@ -13,12 +13,7 @@ public static class DatabaseInitializer
         {
             try
             {
-                //Dopóki nie ma migracji, schemat tworzy EnsureCreated.
-                //Po `dotnet ef migrations add InitialCreate` automatycznie przechodzimy na Migrate()
-                if (db.Database.GetMigrations().Any())
-                    await db.Database.MigrateAsync();
-                else
-                    await db.Database.EnsureCreatedAsync();
+                await db.Database.MigrateAsync();
                 break;
             }
             catch (Npgsql.PostgresException ex) when (ex.SqlState is "28P01" or "28000" or "3D000")
