@@ -14,7 +14,7 @@ internal static class PlayerQueryExtensions
     {
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
-            var term = $"%{q.Search}%";
+            var term = $"%{q.Search.Trim()}%";
             query = query.Where(p=>
                 EF.Functions.ILike(p.FirstName + " " + p.LastName, term) ||
                 EF.Functions.ILike(p.LastName + " " + p.FirstName, term));
