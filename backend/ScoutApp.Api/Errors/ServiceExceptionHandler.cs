@@ -18,6 +18,7 @@ public sealed class ServiceExceptionHandler(IProblemDetailsService problemDetail
             ? new ValidationProblemDetails(new Dictionary<string, string[]> { [v.Field] = [v.Message] })
             : new ProblemDetails { Title = ex.Title, Detail = ex.Detail };
         problem.Status = ex.StatusCode;
+        context.Response.StatusCode = ex.StatusCode;
 
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
