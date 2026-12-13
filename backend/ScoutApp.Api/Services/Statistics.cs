@@ -1,11 +1,5 @@
 namespace ScoutApp.Api.Services;
 
-public sealed class ScoutingOptions
-{
-    public string CurrentSeason { get; set; } = "2015/2016";
-    public int MinMinutesForPercentiles { get; set; } = 450;
-}
-
 ///<summary>Czyste funkcje statystyczne</summary>
 public static class Statistics
 {

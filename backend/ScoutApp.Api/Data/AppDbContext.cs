@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using ScoutApp.Api.Domain;
+using ScoutApp.Api.Domain.Entities;
 
 namespace ScoutApp.Api.Data;
 
