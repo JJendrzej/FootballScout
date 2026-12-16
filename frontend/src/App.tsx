@@ -12,19 +12,19 @@ export default function App() {
             <span className="brand-mark" aria-hidden></span> ScoutApp
           </Link>
           <nav>
-            <NavLink to="/players" end>Zawodnicy</NavLink>
+            <NavLink to="/players" end>Baza</NavLink>
+            <NavLink to="/my-players">Moi zawodnicy</NavLink>
             <NavLink to="/watchlist">Obserwowani</NavLink>
-            <NavLink to="/players/new">Dodaj zawodnika</NavLink>
           </nav>
-          {/*<a className="api-link" href="/swagger" target="_blank" rel="noreferrer">API (Swagger)</a>*/}
         </div>
       </header>
 
       <main className="container">
         <Routes>
           <Route path="/" element={<Navigate to="/players" replace />} />
-          <Route path="/players" element={<PlayersPage key="all" />} />
-          <Route path="/watchlist" element={<PlayersPage key="watched" watchedOnly />} />
+          <Route path="/players" element={<PlayersPage key="base" mode="base" />} />
+          <Route path="/my-players" element={<PlayersPage key="manual" mode="manual" />} />
+          <Route path="/watchlist" element={<PlayersPage key="watched" mode="watched" />} />
           <Route path="/players/new" element={<PlayerFormPage key="new" />} />
           <Route path="/players/:id" element={<PlayerDetailPage />} />
           <Route path="/players/:id/edit" element={<PlayerFormPage key="edit" />} />

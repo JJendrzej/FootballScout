@@ -37,10 +37,10 @@ public class MetricCatalogTests
         Assert.Null(Value("save_pct", new PlayerSeasonStats { Minutes = 900 }));
 
     [Fact]
-    public void GoalsPrevented_IsXgMinusGoalsFromShots()
+    public void GoalsPrevented_IsXgFacedMinusGoalsFromShots()
     {
         //40 celnych, 30 obron -> 10 goli po strzałach; xG celnych = 12 -> +2 na 900 min = +0,2 / 90
-        var s = new PlayerSeasonStats { Minutes = 900, ShotsOnTargetFaced = 40, Saves = 30, XgOnTargetFaced = 12.0 };
+        var s = new PlayerSeasonStats { Minutes = 900, ShotsOnTargetFaced = 40, Saves = 30, XgFaced = 12.0 };
         Assert.Equal(0.2, Value("goals_prevented_p90", s)!.Value, precision: 6);
     }
 

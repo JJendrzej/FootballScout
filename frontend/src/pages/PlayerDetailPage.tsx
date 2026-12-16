@@ -7,6 +7,7 @@ import { RadarProfile } from '../components/RadarProfile'
 import { useMeta } from '../hooks'
 import { footLabel, formatDate, formatEur, formatNumber, positionLabel } from '../format'
 import type { MetricValue, PlayerDetail } from '../types'
+import { ScoutReportPanel } from '../components/ScoutReportPanel'
 
 export function PlayerDetailPage() {
   const { id } = useParams()
@@ -25,13 +26,15 @@ export function PlayerDetailPage() {
   if (!player) return <Loading />
 
   const fullName = `${player.firstName} ${player.lastName}`
-  const showPersonal = (meta?.showPersonalData ?? false) || player.source === 'Manual'
+  const isManual = player.source === 'Manual'
+  const club = player.teamName ?? player.clubName
+  const showPersonal = (meta?.showPersonalData ?? false) || isManual
 
   async function handleDelete() {
     if (!window.confirm(`Usunąć zawodnika ${fullName}? Tej operacji nie można cofnąć.`)) return
     try {
       await api.deletePlayer(playerId)
-      navigate('/players')
+      navigate('/my-players')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -39,20 +42,19 @@ export function PlayerDetailPage() {
 
   return (
     <div className="detail">
-      <Link to="/players" className="back">← Lista zawodników</Link>
+      <Link to={isManual ? '/my-players' : '/players'} className="back">
+        ← {isManual ? 'Moi zawodnicy' : 'Baza zawodników'}
+      </Link>
 
       <section className="card profile">
         <Avatar name={fullName} photoUrl={player.photoUrl} size={96} />
         <div className="profile-main">
           <div className="profile-title">
             <h1>{fullName}</h1>
-            {player.source === 'Manual'
-              ? <span className="badge">dodany ręcznie</span>
-              : <span className="badge import" title={`ID źródłowe: ${player.externalId ?? '—'}`}>z importu</span>}
           </div>
           <p className="muted">
             {player.detailedPosition ?? positionLabel(meta, player.position)}
-            {player.teamName && <> · {player.teamName}</>}
+            {club && <> · {club}</>}
           </p>
           <dl className="facts">
             {showPersonal &&<div><dt>Data urodzenia</dt><dd>{formatDate(player.birthDate)}</dd></div>}
@@ -65,20 +67,19 @@ export function PlayerDetailPage() {
         <div className="profile-actions">
           <WatchButton playerId={player.id} watched={player.isWatched} withLabel />
           <Link to={`/players/${player.id}/edit`} className="btn ghost">Edytuj</Link>
-          {player.source === 'Manual' && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
+          {isManual && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
         </div>
       </section>
 
-      {player.stats ? (
+      {isManual ? (
+        <ScoutReportPanel playerId={player.id} initial={player.report} />
+      ) : player.stats ? (
         <StatsSection player={player} />
       ) : (
-          <section className="card">
-            <h2>Statystyki</h2>
-            <p className="muted">
-              Brak statystyk dla tego zawodnika. Zawodnicy dodani ręcznie nie mają danych meczowych –
-              ocena opiera się na notatkach skauta.
-            </p>
-          </section>
+        <section className="card">
+          <h2>Statystyki</h2>
+          <p className="muted">Brak statystyk dla tego zawodnika.</p>
+        </section>
       )}
       <NotesPanel playerId={player.id} />
     </div>

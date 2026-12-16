@@ -18,6 +18,8 @@ public class Player
 
     public int? TeamId { get; set; }
     public Team? Team { get; set; }
+    ///<summary>Klub wpisany ręcznie przez skauta,zawodnicy spoza bazy</summary>
+    public string? ClubName { get; set; }
 
     //Pola wpisywane ręcznie przez skauta - edytowalne także u zawodników z importu
     //Import ich nie wypełnia, ponowny import ich nie nadpisuje
@@ -33,6 +35,7 @@ public class Player
     public List<PlayerSeasonStats> SeasonStats { get; set; } = new();
     public List<Note> Notes { get; set; } = new();
     public WatchlistEntry? WatchlistEntry { get; set; }
+    public ScoutReport? ScoutReport { get; set; }
 
     [NotMapped]
     public string FullName => $"{FirstName} {LastName}";

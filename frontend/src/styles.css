@@ -69,7 +69,6 @@ input:disabled, select:disabled { background: #f2f4f3; color: var(--muted); }
 textarea { width: 100%; resize: vertical; }
 
 .badge { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #fff0e6; color: #b5530b; margin-left: 6px; vertical-align: middle; }
-.badge.import { background: var(--accent-soft); color: var(--accent); }
 
 .state { padding: 24px; text-align: center; color: var(--muted); }
 .state.error { color: var(--danger); background: #fff0f0; border: 1px solid #ffc9c9; border-radius: var(--radius); padding: 12px; margin: 12px 0; text-align: left; }
@@ -154,7 +153,7 @@ table.metrics .value { width: 26%; padding-right: 14px; }
 .notes { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .notes li { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
 .notes li.editing { border-color: var(--accent); background: var(--accent-soft); }
-.notes p { margin: 6px 0 0; white-space: pre-wrap; }
+.notes p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-head { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
 .rating { font-weight: 700; background: var(--accent-soft); color: var(--accent); padding: 1px 8px; border-radius: 999px; }
 
@@ -169,8 +168,24 @@ table.metrics .value { width: 26%; padding-right: 14px; }
 .field.has-error input, .field.has-error select { border-color: var(--danger); }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 
+/* Raport skauta*/
+.report-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.report-head h2 { margin: 0; }
+.report-grid { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 32px; align-items: start; }
+.report-grid > * { min-width: 0; }
+.report-ratings { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+.report-ratings li { display: flex; justify-content: space-between; border-bottom: 1px solid #f0f2f1; padding: 4px 0; }
+.report-text h3 { margin-top: 4px; }
+.report-text > div + div h3 { margin-top: 18px; }
+.report-text p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.report-form { display: flex; flex-direction: column; gap: 14px; }
+.report-observation { margin: 0 0 12px; color: var(--muted); overflow-wrap: anywhere; }
+.report-observation strong { color: var(--text); font-weight: 600; }
+.report-observation-edit { display: grid; grid-template-columns: 2fr 1fr; gap: 12px 16px; }
+.report-ratings-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 16px; }
+
 @media (max-width: 900px) {
-  .stats-grid, .form-grid { grid-template-columns: 1fr; }
+  .stats-grid, .form-grid, .report-grid, .report-observation-edit { grid-template-columns: 1fr; }
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .profile { flex-direction: column; }
   .topbar-inner { gap: 12px; }

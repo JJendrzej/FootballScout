@@ -25,6 +25,7 @@ export interface Meta {
   minMinutesForPercentiles: number
   showPersonalData: boolean
   positions: { value: Position; label: string; short: string }[]
+  detailedPositions: { label: string; short: string; group: Position }[]
   feet: { value: PreferredFoot; label: string }[]
   metrics: MetricDef[]
 }
@@ -47,6 +48,7 @@ export interface PlayerListItem {
   firstName: string
   lastName: string
   position: Position
+  detailedPosition: string | null
   teamId: number | null
   teamName: string | null
   nationality: string | null
@@ -56,7 +58,7 @@ export interface PlayerListItem {
   minutes: number | null
   goals: number | null
   assists: number | null
-  xgP90: number | null
+  reportScore: number | null
 }
 
 export interface MetricValue {
@@ -98,6 +100,7 @@ export interface PlayerDetail {
   heightCm: number | null
   teamId: number | null
   teamName: string | null
+  clubName: string | null
   marketValueEur: number | null
   photoUrl: string | null
   source: DataSource
@@ -107,17 +110,39 @@ export interface PlayerDetail {
   updatedAt: string
   stats: SeasonStats | null
   radarKeys: string[]
+  report: ScoutReport | null
+}
+
+export type ReportRatingKey = 'technique' | 'speed' | 'physical' | 'decisionMaking' | 'potential'
+
+export interface ScoutReportUpsert {
+  observedMatch: string | null
+  observedOn: string | null
+  technique: number | null
+  speed: number | null
+  physical: number | null
+  decisionMaking: number | null
+  potential: number | null
+  strengths: string | null
+  weaknesses: string | null
+  summary: string | null
+}
+
+export interface ScoutReport extends ScoutReportUpsert {
+  updatedAt: string
 }
 
 export interface PlayerUpsert {
   firstName: string
   lastName: string
   position: Position | null
+  detailedPosition: string | null
   foot: PreferredFoot | null
   birthDate: string | null
   nationality: string | null
   heightCm: number | null
   teamId: number | null
+  clubName: string | null
   marketValueEur: number | null
   photoUrl: string | null
 }

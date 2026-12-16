@@ -64,7 +64,7 @@ export function NotesPanel({ playerId }: { playerId: number }) {
 
       <form className="note-form" onSubmit={submit}>
         <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3}
-          placeholder="Obserwacje z meczu, mocne i słabe strony…" maxLength={4000} />
+          placeholder="Obserwacje z meczu: rywal, występ, co zwróciło uwagę..." maxLength={4000} />
         <div className="note-form-row">
           <label>
             Ocena&nbsp;
