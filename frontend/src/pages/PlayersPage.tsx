@@ -3,15 +3,25 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Avatar, ErrorBox, WatchButton } from '../components/Common'
 import { useDebounced, useMeta, useTeams } from '../hooks'
-import { formatNumber, positionLabel } from '../format'
+import { formatNumber, positionLabel, positionShort } from '../format'
 import type { PagedResult, PlayerListItem } from '../types'
 
 const PAGE_SIZE = 25
 const MIN_MINUTES_OPTIONS = [0, 450, 900, 1800]
 
-type SortKey = 'name' | 'team' | 'matches' | 'minutes' | 'goals' | 'assists'
+type SortKey = 'name' | 'position' | 'team' | 'matches' | 'minutes' | 'goals' | 'assists'
 
-export function PlayersPage({ watchedOnly = false }: { watchedOnly?: boolean }) {
+/**base = zawodnicy z bazy StatsBomb, manual = dodani przez skauta, watched = obserwowani*/
+export type ListMode = 'base' | 'manual' | 'watched'
+
+const TITLES: Record<ListMode, string> = {
+  base: 'Baza zawodników',
+  manual: 'Moi zawodnicy',
+  watched: 'Obserwowani zawodnicy',
+}
+
+export function PlayersPage({ mode }: { mode: ListMode }) {
+  const isManual = mode === 'manual'
   const meta = useMeta()
   const teams = useTeams()
   const navigate = useNavigate()
@@ -54,20 +64,21 @@ export function PlayersPage({ watchedOnly = false }: { watchedOnly?: boolean }) 
     api.players({
       search: params.get('search'),
       position: position || null,
-      teamId: teamId || null,
-      minMinutes: minMinutes || null,
-      watchedOnly,
+      teamId: isManual ? null : teamId || null,
+      minMinutes: isManual ? null : minMinutes || null,
+      source: mode === 'base' ? 'Import' : isManual ? 'Manual' : null,
+      watchedOnly: mode === 'watched',
       sort, dir, page, pageSize: PAGE_SIZE,
     })
       .then((d) => { if (!cancelled) { setData(d); setError(null) } })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [params, watchedOnly, position, teamId, minMinutes, sort, dir, page])
+  }, [params, mode, isManual, position, teamId, minMinutes, sort, dir, page])
 
   function toggleSort(key: SortKey) {
     if (sort === key) update({ dir: dir === 'asc' ? 'desc' : 'asc' })
-    else update({ sort: key, dir: key === 'name' || key === 'team' ? 'asc' : 'desc' })
+    else update({ sort: key, dir: key === 'name' || key === 'position' || key === 'team' ? 'asc' : 'desc' })
   }
 
   function SortHeader({ k, children, className }: { k: SortKey; children: string; className?: string }) {
@@ -86,13 +97,13 @@ export function PlayersPage({ watchedOnly = false }: { watchedOnly?: boolean }) 
     <div>
       <div className="page-head">
         <div>
-          <h1>{watchedOnly ? 'Obserwowani zawodnicy' : 'Zawodnicy'}</h1>
+          <h1>{TITLES[mode]}</h1>
           <p className="muted">
-            {data ? `${data.total} ${data.total === 1 ? 'zawodnik' : 'zawodników'}` : '\u00a0'}
-            {meta && ` · sezon ${meta.currentSeason}`}
+            {data ? `${data.total} ${data.total === 1 ? 'zawodnik' : 'zawodników'}` : ' '}
+            {mode === 'base' && meta && ` · StatsBomb, Premier League, sezon ${meta.currentSeason}`}
           </p>
         </div>
-        {!watchedOnly && <Link to="/players/new" className="btn primary">+ Dodaj zawodnika</Link>}
+        {isManual && <Link to="/players/new" className="btn primary">+ Dodaj zawodnika</Link>}
       </div>
 
       <div className="filters card">
@@ -102,30 +113,40 @@ export function PlayersPage({ watchedOnly = false }: { watchedOnly?: boolean }) 
           <option value="">Wszystkie pozycje</option>
           {meta?.positions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
-        <select value={teamId} onChange={(e) => update({ teamId: e.target.value })}>
-          <option value="">Wszystkie drużyny</option>
-          {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
-        <select value={minMinutes} onChange={(e) => update({ minMinutes: Number(e.target.value) })}>
-          {MIN_MINUTES_OPTIONS.map((m) => (
-            <option key={m} value={m}>{m === 0 ? 'Dowolna liczba minut' : `Min. ${m} minut`}</option>
-          ))}
-        </select>
+        {!isManual && (
+          <>
+            <select value={teamId} onChange={(e) => update({ teamId: e.target.value })}>
+              <option value="">Wszystkie drużyny</option>
+              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+            <select value={minMinutes} onChange={(e) => update({ minMinutes: Number(e.target.value) })}>
+              {MIN_MINUTES_OPTIONS.map((m) => (
+                <option key={m} value={m}>{m === 0 ? 'Dowolna liczba minut' : `Min. ${m} minut`}</option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
       {error && <ErrorBox message={error} />}
 
       <div className={`card table-wrap ${loading ? 'is-loading' : ''}`}>
         <table className="players">
-          <thead>
+                    <thead>
             <tr>
               <SortHeader k="name">Zawodnik</SortHeader>
-              <th>Poz.</th>
-              <SortHeader k="team">Drużyna</SortHeader>
-              <SortHeader k="matches" className="num">Mecze</SortHeader>
-              <SortHeader k="minutes" className="num">Minuty</SortHeader>
-              <SortHeader k="goals" className="num">Gole</SortHeader>
-              <SortHeader k="assists" className="num">Asysty</SortHeader>
+              <SortHeader k="position">Poz.</SortHeader>
+              <SortHeader k="team">{isManual ? 'Klub' : 'Drużyna'}</SortHeader>
+              {isManual ? (
+                <th className="num" title="Średnia ocen z raportu skauta">Ocena</th>
+              ) : (
+                <>
+                  <SortHeader k="matches" className="num">Mecze</SortHeader>
+                  <SortHeader k="minutes" className="num">Minuty</SortHeader>
+                  <SortHeader k="goals" className="num">Gole</SortHeader>
+                  <SortHeader k="assists" className="num">Asysty</SortHeader>
+                </>
+              )}
               <th aria-label="Obserwuj" />
             </tr>
           </thead>
@@ -141,22 +162,38 @@ export function PlayersPage({ watchedOnly = false }: { watchedOnly?: boolean }) 
                       </Link>
                       <div className="sub">
                         {p.nationality ?? ''}
-                        {p.source === 'Manual' && <span className="badge">ręcznie</span>}
+                        {mode === 'watched' && p.source === 'Manual' && <span className="badge">dodany</span>}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td><span className="pos" title={positionLabel(meta, p.position)}>{positionLabel(meta, p.position, true)}</span></td>
+                <td>
+                  <span className="pos" title={p.detailedPosition ?? positionLabel(meta, p.position)}>
+                    {positionShort(meta, p.position, p.detailedPosition)}
+                  </span>
+                </td>
                 <td>{p.teamName ?? <span className="muted">—</span>}</td>
-                <td className="num">{p.matches ?? '—'}</td>
-                <td className="num">{formatNumber(p.minutes)}</td>
-                <td className="num">{p.goals ?? '—'}</td>
-                <td className="num">{p.assists ?? '—'}</td>
+                {isManual ? (
+                  <td className="num">{p.reportScore != null ? `${formatNumber(p.reportScore, 1)} / 5` : '—'}</td>
+                ) : (
+                  <>
+                    <td className="num">{p.matches ?? '—'}</td>
+                    <td className="num">{formatNumber(p.minutes)}</td>
+                    <td className="num">{p.goals ?? '—'}</td>
+                    <td className="num">{p.assists ?? '—'}</td>
+                  </>
+                )}
                 <td className="num"><WatchButton playerId={p.id} watched={p.isWatched} /></td>
               </tr>
             ))}
             {data && data.items.length === 0 && (
-              <tr className="empty"><td colSpan={8}>Brak zawodników spełniających kryteria.</td></tr>
+              <tr className="empty">
+                <td colSpan={isManual ? 5 : 8}>
+                  {isManual && !params.get('search') && !position
+                    ? 'Nie masz jeszcze żadnych dodanych zawodników. Dodaj pierwszego przyciskiem „+ Dodaj zawodnika”.'
+                    : 'Brak zawodników spełniających kryteria.'}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

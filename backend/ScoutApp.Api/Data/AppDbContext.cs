@@ -11,6 +11,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PlayerSeasonStats> PlayerSeasonStats => Set<PlayerSeasonStats>();
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<WatchlistEntry> WatchlistEntries => Set<WatchlistEntry>();
+    public DbSet<ScoutReport> ScoutReports => Set<ScoutReport>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -32,6 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(p => p.Source).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Position).HasConversion<string>().HasMaxLength(32);
             e.Property(p => p.DetailedPosition).HasMaxLength(40);
+            e.Property(p => p.ClubName).HasMaxLength(120);
             e.Property(p => p.Foot).HasConversion<string>().HasMaxLength(8);
             e.Property(p => p.MarketValueEur).HasPrecision(14, 2);
 
@@ -64,6 +66,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(w => w.PlayerId).IsUnique();
             e.HasOne(w => w.Player).WithOne(p => p.WatchlistEntry)
                 .HasForeignKey<WatchlistEntry>(w => w.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<ScoutReport>(e =>
+        {
+            e.Property(r => r.ObservedMatch).HasMaxLength(200);
+            e.Property(r => r.Strengths).HasMaxLength(2000);
+            e.Property(r => r.Weaknesses).HasMaxLength(2000);
+            e.Property(r => r.Summary).HasMaxLength(2000);
+            e.HasIndex(r => r.PlayerId).IsUnique(); //jeden raport na zawodnika
+            e.HasOne(r => r.Player).WithOne(p => p.ScoutReport)
+                .HasForeignKey<ScoutReport>(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
         });
 
         ApplySnakeCaseNames(b);

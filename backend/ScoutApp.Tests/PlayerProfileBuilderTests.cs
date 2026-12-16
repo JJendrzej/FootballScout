@@ -14,7 +14,7 @@ public class PlayerProfileBuilderTests
         var stats = NewStats(900, goals: 5);
         var dto = PlayerProfileBuilder.BuildSeasonStats(stats, [stats], MinMinutes, Position.Forward);
 
-        Assert.Contains(dto.Metrics, m => m.Key == "goals_p90");
+        Assert.Contains(dto.Metrics, m => m.Key == "np_goals_p90");
         Assert.DoesNotContain(dto.Metrics, m => m.Key == "save_pct");
     }
 
@@ -28,7 +28,7 @@ public class PlayerProfileBuilderTests
 
         var savePct = Assert.Single(dto.Metrics, m => m.Key == "save_pct");
         Assert.Equal(70.0, savePct.Value!.Value, precision: 6);
-        Assert.DoesNotContain(dto.Metrics, m => m.Key == "goals_p90");
+        Assert.DoesNotContain(dto.Metrics, m => m.Key == "np_goals_p90");
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class PlayerProfileBuilderTests
         var dto = PlayerProfileBuilder.BuildSeasonStats(player, peers, MinMinutes, Position.Forward);
 
         //2 mniejsze + 0,5 × 1 równa = 2,5 z 3 -> 83,3
-        var goals = Assert.Single(dto.Metrics, m => m.Key == "goals_p90");
+        var goals = Assert.Single(dto.Metrics, m => m.Key == "np_goals_p90");
         Assert.Equal(83.3, goals.Percentile!.Value, precision: 6);
         Assert.Equal(3, dto.ComparisonGroupSize);
     }

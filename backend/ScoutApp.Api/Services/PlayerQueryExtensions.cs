@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScoutApp.Api.Domain.Entities;
 using ScoutApp.Api.Dtos;
+using ScoutApp.Api.Domain.Enums;
 
 namespace ScoutApp.Api.Services;
 
@@ -34,8 +35,10 @@ internal static class PlayerQueryExtensions
         {
             case "team":
                 return desc
-                    ? query.OrderByDescending(p => p.Team!.Name).ThenBy(p => p.LastName)
-                    : query.OrderBy(p => p.Team!.Name).ThenBy(p => p.LastName);
+                    ? query.OrderByDescending(p => p.Team != null ? p.Team.Name : p.ClubName).ThenBy(p => p.LastName)
+                    : query.OrderBy(p => p.Team != null ? p.Team.Name : p.ClubName).ThenBy(p => p.LastName);
+            case "position":
+                return SortByPosition(query, desc);
             case "minutes":
                 return SortByStat(query, p => p.SeasonStats.Where(s => s.Season == season).Select(s => (double?)s.Minutes).FirstOrDefault(), desc, season);
             case "goals":
@@ -49,6 +52,22 @@ internal static class PlayerQueryExtensions
                     ? query.OrderByDescending(p => p.LastName).ThenByDescending(p => p.FirstName)
                     : query.OrderBy(p => p.LastName).ThenBy(p => p.FirstName);
         }
+    }
+
+    ///<summary>sortowanie po pozycji</summary>
+    private static IQueryable<Player> SortByPosition(IQueryable<Player> query, bool desc)
+    {
+        Expression<Func<Player, int>> fieldOrder = p =>
+            p.Position == Position.Goalkeeper ? 0 :
+            p.Position == Position.CentreBack ? 1 :
+            p.Position == Position.FullBack ? 2 :
+            p.Position == Position.DefensiveMidfielder ? 3 :
+            p.Position == Position.CentralMidfielder ? 4 :
+            p.Position == Position.AttackingMidfielder ? 5 :
+            p.Position == Position.Winger ? 6 : 7;
+
+        var ordered = desc ? query.OrderByDescending(fieldOrder) : query.OrderBy(fieldOrder);
+        return ordered.ThenBy(p => p.DetailedPosition).ThenBy(p => p.LastName);
     }
 
     ///<summary>Zawodnicy bez statystyk zawsze na końcu, niezależnie od kierunku</summary>

@@ -75,6 +75,11 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("birth_date");
 
+                    b.Property<string>("ClubName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("club_name");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -356,6 +361,77 @@ namespace ScoutApp.Api.Data.Migrations
                     b.ToTable("player_season_stats");
                 });
 
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.ScoutReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("DecisionMaking")
+                        .HasColumnType("integer")
+                        .HasColumnName("decision_making");
+
+                    b.Property<string>("ObservedMatch")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("observed_match");
+
+                    b.Property<DateOnly?>("ObservedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("observed_on");
+
+                    b.Property<int?>("Physical")
+                        .HasColumnType("integer")
+                        .HasColumnName("physical");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
+
+                    b.Property<int?>("Potential")
+                        .HasColumnType("integer")
+                        .HasColumnName("potential");
+
+                    b.Property<int?>("Speed")
+                        .HasColumnType("integer")
+                        .HasColumnName("speed");
+
+                    b.Property<string>("Strengths")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("strengths");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<int?>("Technique")
+                        .HasColumnType("integer")
+                        .HasColumnName("technique");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Weaknesses")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("weaknesses");
+
+                    b.HasKey("Id")
+                        .HasName("pk_scout_reports");
+
+                    b.HasIndex("PlayerId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_scout_reports_player_id");
+
+                    b.ToTable("scout_reports");
+                });
+
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Team", b =>
                 {
                     b.Property<int>("Id")
@@ -454,6 +530,18 @@ namespace ScoutApp.Api.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.ScoutReport", b =>
+                {
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Player", "Player")
+                        .WithOne("ScoutReport")
+                        .HasForeignKey("ScoutApp.Api.Domain.Entities.ScoutReport", "PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_scout_reports_players_player_id");
+
+                    b.Navigation("Player");
+                });
+
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.WatchlistEntry", b =>
                 {
                     b.HasOne("ScoutApp.Api.Domain.Entities.Player", "Player")
@@ -469,6 +557,8 @@ namespace ScoutApp.Api.Data.Migrations
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Player", b =>
                 {
                     b.Navigation("Notes");
+
+                    b.Navigation("ScoutReport");
 
                     b.Navigation("SeasonStats");
 

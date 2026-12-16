@@ -33,8 +33,9 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
                 p.FirstName,
                 p.LastName,
                 p.Position,
+                p.DetailedPosition,
                 p.TeamId,
-                TeamName = p.Team != null ? p.Team.Name : null,
+                TeamName = p.Team != null ? p.Team.Name : p.ClubName,
                 p.Nationality,
                 p.Source,
                 IsWatched = p.WatchlistEntry != null,
@@ -42,13 +43,21 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
                     .Where(s => s.Season == season)
                     .Select(s => new { s.Matches, s.Minutes, s.Goals, s.Assists })
                     .FirstOrDefault(),
+                                    Report = p.ScoutReport == null ? null : new
+                {
+                    p.ScoutReport.Technique, p.ScoutReport.Speed, p.ScoutReport.Physical,
+                    p.ScoutReport.DecisionMaking, p.ScoutReport.Potential,
+                },
             })
             .ToListAsync(ct);
 
         var items = rows.Select(r => new PlayerListItemDto(
-            r.Id, r.FirstName, r.LastName, r.Position, r.TeamId, r.TeamName,
+            r.Id, r.FirstName, r.LastName, r.Position, r.DetailedPosition,
+            r.TeamId, r.TeamName,
             r.Nationality, r.Source, r.IsWatched,
-            r.Stats?.Matches, r.Stats?.Minutes, r.Stats?.Goals, r.Stats?.Assists
+            r.Stats?.Matches, r.Stats?.Minutes, r.Stats?.Goals, r.Stats?.Assists,
+            r.Report is null ? null : ScoutReportScore.Average(
+                r.Report.Technique, r.Report.Speed, r.Report.Physical, r.Report.DecisionMaking, r.Report.Potential)
         )).ToList();
 
         return new PagedResult<PlayerListItemDto>(items, total, page, size);
@@ -60,6 +69,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
                     .Include(x => x.Team)
                     .Include(x => x.WatchlistEntry)
                     .Include(x => x.SeasonStats)
+                    .Include(x => x.ScoutReport)
                     .FirstOrDefaultAsync(x => x.Id == id, ct)
                 ?? throw new NotFoundException("Zawodnik", id);
 
@@ -75,9 +85,10 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
 
         return new PlayerDetailDto(
             p.Id, p.FirstName, p.LastName, p.Position, p.DetailedPosition, p.Foot, p.BirthDate,
-            p.Nationality, p.HeightCm, p.TeamId, p.Team?.Name, p.MarketValueEur, p.PhotoUrl,
+            p.Nationality, p.HeightCm, p.TeamId, p.Team?.Name, p.ClubName, p.MarketValueEur, p.PhotoUrl,
             p.Source, p.ExternalId, p.WatchlistEntry is not null, p.CreatedAt, p.UpdatedAt,
-            statsDto, PlayerProfileBuilder.RadarKeys(p.Position, statsDto));
+            statsDto, PlayerProfileBuilder.RadarKeys(p.Position, statsDto),
+            p.ScoutReport is null ? null : ScoutReportService.ToDto(p.ScoutReport));
     }
 
     public async Task<int> CreateAsync(PlayerUpsertDto dto, CancellationToken ct = default)
@@ -148,9 +159,28 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
         p.FirstName = dto.FirstName.Trim();
         p.LastName = dto.LastName.Trim();
         p.Position = dto.Position!.Value;
+        ApplyDetailedPosition(dto.DetailedPosition, p);
         p.Nationality = NullIfEmpty(dto.Nationality);
         p.TeamId = dto.TeamId;
+        p.ClubName = NullIfEmpty(dto.ClubName);
         ApplyScoutFields(dto, p);
+    }
+
+    ///<summary>
+    ///Szczegółowa pozycja zawodnika dodanego ręcznie
+    ///</summary>
+    private static void ApplyDetailedPosition(string? label, Player p)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            p.DetailedPosition = null;
+            return;
+        }
+        if (!DetailedPositions.ByLabel.TryGetValue(label.Trim(), out var info))
+            throw new FieldValidationException(nameof(PlayerUpsertDto.DetailedPosition), "Nieznana pozycja.");
+
+        p.DetailedPosition = info.Label;
+        p.Position = info.Group;
     }
 
     ///<summary>Pola wpisywane ręcznie przez skauta, edytowalne u każdego zawodnika</summary>

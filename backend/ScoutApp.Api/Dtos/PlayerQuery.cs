@@ -10,7 +10,7 @@ public class PlayerQuery
     public bool WatchedOnly { get; set; }
     public DataSource? Source { get; set; }
     public int? MinMinutes { get; set; }
-    ///<summary>name | team | matches | minutes | goals | assists</summary>
+    ///<summary>name | position | team | matches | minutes | goals | assists</summary>
     public string? Sort { get; set; }
     ///<summary>asc | desc</summary>
     public string? Dir { get; set; }

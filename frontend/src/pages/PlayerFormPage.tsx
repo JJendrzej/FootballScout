@@ -3,11 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { ErrorBox, Loading } from '../components/Common'
 import { useMeta, useTeams } from '../hooks'
-import type { PlayerUpsert, Position, PreferredFoot } from '../types'
+import type { PlayerUpsert, PreferredFoot } from '../types'
 
 const EMPTY: PlayerUpsert = {
-  firstName: '', lastName: '', position: null, foot: null, birthDate: null,
-  nationality: null, heightCm: null, teamId: null, marketValueEur: null, photoUrl: null,
+  firstName: '', lastName: '', position: null, detailedPosition: null, foot: null, birthDate: null,
+  nationality: null, heightCm: null, teamId: null, clubName: null, marketValueEur: null, photoUrl: null,
 }
 
 export function PlayerFormPage() {
@@ -32,9 +32,9 @@ export function PlayerFormPage() {
     api.player(playerId)
       .then((p) => {
         setForm({
-          firstName: p.firstName, lastName: p.lastName, position: p.position, foot: p.foot,
+          firstName: p.firstName, lastName: p.lastName, position: p.position, detailedPosition: p.detailedPosition, foot: p.foot,
           birthDate: p.birthDate, nationality: p.nationality, heightCm: p.heightCm,
-          teamId: p.teamId, marketValueEur: p.marketValueEur, photoUrl: p.photoUrl,
+          teamId: p.teamId, clubName: p.clubName, marketValueEur: p.marketValueEur, photoUrl: p.photoUrl,
         })
         setIsImported(p.source === 'Import')
       })
@@ -44,6 +44,12 @@ export function PlayerFormPage() {
 
   function set<K extends keyof PlayerUpsert>(key: K, value: PlayerUpsert[K]) {
     setForm((f) => ({ ...f, [key]: value }))
+  }
+
+  //szczegółowa pozycja wyznacza grupę do filtrów i porównań
+  function setDetailedPosition(label: string) {
+    const d = meta?.detailedPositions.find((x) => x.label === label)
+    setForm((f) => ({ ...f, detailedPosition: d?.label ?? null, position: d?.group ?? null }))
   }
 
   const num = (v: string) => (v === '' ? null : Number(v))
@@ -81,7 +87,7 @@ export function PlayerFormPage() {
 
   return (
     <div className="form-page">
-      <Link to={isEdit ? `/players/${playerId}` : '/players'} className="back">← Wróć</Link>
+      <Link to={isEdit ? `/players/${playerId}` : '/my-players'} className="back">← Wróć</Link>
       <h1>{isEdit ? 'Edycja zawodnika' : 'Nowy zawodnik'}</h1>
 
       {locked && (
@@ -102,13 +108,26 @@ export function PlayerFormPage() {
             <input value={form.lastName} disabled={locked} required maxLength={100}
               onChange={(e) => set('lastName', e.target.value)} />
           </Field>
-          <Field label="Pozycja *" error={errorFor('position')}>
-            <select value={form.position ?? ''} disabled={locked} required
-              onChange={(e) => set('position', (e.target.value || null) as Position | null)}>
-              <option value="">— wybierz —</option>
-              {meta?.positions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </select>
-          </Field>
+          {locked ? (
+            <Field label="Pozycja" error={errorFor('position')}>
+              <select value={form.position ?? ''} disabled>
+                {meta?.positions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+              </select>
+            </Field>
+          ) : (
+            <Field label="Pozycja *" error={errorFor('detailedPosition') || errorFor('position')}>
+              <select value={form.detailedPosition ?? ''} required onChange={(e) => setDetailedPosition(e.target.value)}>
+                <option value="">— wybierz —</option>
+                {meta?.positions.map((g) => (
+                  <optgroup key={g.value} label={g.label}>
+                    {meta.detailedPositions.filter((d) => d.group === g.value).map((d) => (
+                      <option key={d.label} value={d.label}>{d.label}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </Field>
+          )}
           {showPersonal && (
           <Field label="Lepsza noga" error={errorFor('foot')}>
             <select value={form.foot ?? ''}
@@ -134,13 +153,19 @@ export function PlayerFormPage() {
               onChange={(e) => set('heightCm', num(e.target.value))} />
           </Field>
           )}
-          <Field label="Drużyna" error={errorFor('teamId')}>
-            <select value={form.teamId ?? ''} disabled={locked}
-              onChange={(e) => set('teamId', num(e.target.value))}>
-              <option value="">— brak / spoza bazy —</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </Field>
+          {locked ? (
+            <Field label="Drużyna" error={errorFor('teamId')}>
+             <select value={form.teamId ?? ''} disabled>
+               <option value="">—</option>
+               {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+             </select>
+            </Field>
+          ) : (
+            <Field label="Klub" error={errorFor('clubName')}>
+              <input value={form.clubName ?? ''} maxLength={120}
+              onChange={(e) => set('clubName', str(e.target.value))} />
+            </Field>
+          )}
           {showPersonal && (
           <Field label="Wartość rynkowa (EUR)" error={errorFor('marketValueEur')}>
             <input type="number" min={0} step={10000} value={form.marketValueEur ?? ''}
@@ -154,7 +179,7 @@ export function PlayerFormPage() {
         </div>
 
         <div className="form-actions">
-          <Link to={isEdit ? `/players/${playerId}` : '/players'} className="btn ghost">Anuluj</Link>
+          <Link to={isEdit ? `/players/${playerId}` : '/my-players'} className="btn ghost">Anuluj</Link>
           <button type="submit" className="btn primary" disabled={saving}>
             {saving ? 'Zapisywanie…' : isEdit ? 'Zapisz zmiany' : 'Dodaj zawodnika'}
           </button>

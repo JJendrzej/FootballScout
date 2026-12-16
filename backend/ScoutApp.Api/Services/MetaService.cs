@@ -18,6 +18,9 @@ public class MetaService(IOptions<ScoutingOptions> options) : IMetaService
             Enum.GetValues<Position>()
                 .Select(p => new PositionOptionDto(p, Labels.Positions[p].Label, Labels.Positions[p].Short))
                 .ToList(),
+            DetailedPositions.All                                              
+                .Select(d => new DetailedPositionOptionDto(d.Label, d.Short, d.Group))
+                .ToList(),
             Enum.GetValues<PreferredFoot>()
                 .Select(f => new FootOptionDto(f, Labels.Feet[f]))
                 .ToList(),

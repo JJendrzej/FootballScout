@@ -20,6 +20,12 @@ export function positionLabel(meta: Meta | null, pos: Position, short = false): 
   return short ? p.short : p.label
 }
 
+/**skrót szczegółowej pozycji (np. LO), a gdy jej nie ma skrót grupy (np. BO)*/
+export function positionShort(meta: Meta | null, pos: Position, detailed: string | null): string {
+  const d = detailed ? meta?.detailedPositions.find((x) => x.label === detailed) : undefined
+  return d ? d.short : positionLabel(meta, pos, true)
+}
+
 export function footLabel(meta: Meta | null, foot: PreferredFoot | null): string {
   if (!foot) return '—'
   return meta?.feet.find((f) => f.value === foot)?.label ?? foot
