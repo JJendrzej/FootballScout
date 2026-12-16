@@ -1,6 +1,4 @@
-﻿using System.Security.Cryptography.X509Certificates;
-
-namespace ScoutApp.Api.Errors;
+﻿namespace ScoutApp.Api.Errors;
 
 /// <summary>
 ///Bazowy wyjątek warstwy serwisów: błąd po stronie żądania (4xx), a nie awaria serwera

@@ -14,6 +14,7 @@ public class Player
     public string LastName { get; set; } = "";
     public string? Nationality { get; set; }
     public Position Position { get; set; }
+    public string? DetailedPosition { get; set; }
 
     public int? TeamId { get; set; }
     public Team? Team { get; set; }

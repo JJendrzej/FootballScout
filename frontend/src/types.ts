@@ -23,6 +23,7 @@ export interface MetricDef {
 export interface Meta {
   currentSeason: string
   minMinutesForPercentiles: number
+  showPersonalData: boolean
   positions: { value: Position; label: string; short: string }[]
   feet: { value: PreferredFoot; label: string }[]
   metrics: MetricDef[]
@@ -77,6 +78,8 @@ export interface SeasonStats {
   assists: number
   cleanSheets: number
   goalsConceded: number
+  yellowCards: number
+  redCards: number
   belowMinimumMinutes: boolean
   comparisonGroupSize: number
   minMinutes: number
@@ -88,6 +91,7 @@ export interface PlayerDetail {
   firstName: string
   lastName: string
   position: Position
+  detailedPosition: string | null
   foot: PreferredFoot | null
   birthDate: string | null
   nationality: string | null

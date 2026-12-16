@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Avatar, ErrorBox, Loading, PercentileBar, WatchButton } from '../components/Common'
@@ -25,6 +25,7 @@ export function PlayerDetailPage() {
   if (!player) return <Loading />
 
   const fullName = `${player.firstName} ${player.lastName}`
+  const showPersonal = (meta?.showPersonalData ?? false) || player.source === 'Manual'
 
   async function handleDelete() {
     if (!window.confirm(`Usunąć zawodnika ${fullName}? Tej operacji nie można cofnąć.`)) return
@@ -50,15 +51,15 @@ export function PlayerDetailPage() {
               : <span className="badge import" title={`ID źródłowe: ${player.externalId ?? '—'}`}>z importu</span>}
           </div>
           <p className="muted">
-            {positionLabel(meta, player.position)}
+            {player.detailedPosition ?? positionLabel(meta, player.position)}
             {player.teamName && <> · {player.teamName}</>}
           </p>
           <dl className="facts">
-            <div><dt>Data urodzenia</dt><dd>{formatDate(player.birthDate)}</dd></div>
+            {showPersonal &&<div><dt>Data urodzenia</dt><dd>{formatDate(player.birthDate)}</dd></div>}
             <div><dt>Narodowość</dt><dd>{player.nationality ?? '—'}</dd></div>
-            <div><dt>Wzrost</dt><dd>{player.heightCm ? `${player.heightCm} cm` : '—'}</dd></div>
-            <div><dt>Noga</dt><dd>{footLabel(meta, player.foot)}</dd></div>
-            <div><dt>Wartość</dt><dd>{formatEur(player.marketValueEur)}</dd></div>
+            {showPersonal &&<div><dt>Wzrost</dt><dd>{player.heightCm ? `${player.heightCm} cm` : '—'}</dd></div>}
+            {showPersonal &&<div><dt>Noga</dt><dd>{footLabel(meta, player.foot)}</dd></div>}
+            {showPersonal &&<div><dt>Wartość</dt><dd>{formatEur(player.marketValueEur)}</dd></div>}
           </dl>
         </div>
         <div className="profile-actions">
@@ -71,22 +72,22 @@ export function PlayerDetailPage() {
       {player.stats ? (
         <StatsSection player={player} />
       ) : (
-        <section className="card">
-          <h2>Statystyki</h2>
-          <p className="muted">
-            Brak statystyk dla tego zawodnika. Zawodnicy dodani ręcznie nie mają danych meczowych –
-            ocena opiera się na notatkach skauta.
-          </p>
-        </section>
+          <section className="card">
+            <h2>Statystyki</h2>
+            <p className="muted">
+              Brak statystyk dla tego zawodnika. Zawodnicy dodani ręcznie nie mają danych meczowych –
+              ocena opiera się na notatkach skauta.
+            </p>
+          </section>
       )}
-
       <NotesPanel playerId={player.id} />
     </div>
   )
 }
 
-function StatsSection({ player }: { player: PlayerDetail }) {
+function StatsSection({ player, aside }: { player: PlayerDetail; aside?: ReactNode }) {
   const stats = player.stats!
+  const meta = useMeta()
   const groups = new Map<string, MetricValue[]>()
   for (const m of stats.metrics) {
     if (!groups.has(m.group)) groups.set(m.group, [])
@@ -109,26 +110,23 @@ function StatsSection({ player }: { player: PlayerDetail }) {
             <Tile label="Asysty" value={stats.assists} />
           </>
         )}
+        <Tile label="Żółte kartki" value={stats.yellowCards} marker="yellow" />
+        <Tile label="Czerwone kartki" value={stats.redCards} marker="red" />
       </section>
 
-      <div className="stats-grid">
-        <section className="card">
-          <h2>Profil percentylowy</h2>
-          <p className="muted small">
-            Percentyl względem {stats.comparisonGroupSize} zawodników na tej samej pozycji
-            (sezon {stats.season}, min. {stats.minMinutes} minut).
-          </p>
-          {stats.belowMinimumMinutes && (
-            <div className="warn">
-              Zawodnik rozegrał tylko {stats.minutes} minut – poniżej progu {stats.minMinutes}.
-              Wartości /90 przy tak małej próbie są mało wiarygodne.
-            </div>
-          )}
-          <RadarProfile metrics={stats.metrics} keys={player.radarKeys} />
-        </section>
-
-        <section className="card">
-          <h2>Statystyki szczegółowe</h2>
+      <section className="card">
+        <h2>Statystyki szczegółowe</h2>
+        <p className="muted small">
+          Percentyl względem {stats.comparisonGroupSize} zawodników z grupy „{positionLabel(meta, player.position)}”
+          (sezon {stats.season}, min. {stats.minMinutes} minut).
+        </p>
+        {stats.belowMinimumMinutes && (
+          <div className="warn">
+            Zawodnik rozegrał tylko {stats.minutes} minut – poniżej progu {stats.minMinutes}.
+            Wartości /90 przy tak małej próbie są mało wiarygodne.
+          </div>
+        )}
+        <div className="metric-groups">
           {[...groups.entries()].map(([group, metrics]) => (
             <div key={group} className="metric-group">
               <h3>{group}</h3>
@@ -148,16 +146,27 @@ function StatsSection({ player }: { player: PlayerDetail }) {
               </table>
             </div>
           ))}
+        </div>
+      </section>
+
+      <div className="stats-grid">
+        <section className="card">
+          <h2>Profil percentylowy</h2>
+          <RadarProfile metrics={stats.metrics} keys={player.radarKeys} />
         </section>
+        {aside}
       </div>
     </>
   )
 }
 
-function Tile({ label, value }: { label: string; value: string | number }) {
+function Tile({ label, value, marker }: { label: string; value: string | number; marker?: 'yellow' | 'red' }) {
   return (
     <div className="tile card">
-      <div className="tile-value">{value}</div>
+      <div className="tile-value">
+       {marker && <span className={`card-marker ${marker}`} aria-hidden="true" />}
+       {value}
+      </div>
       <div className="tile-label">{label}</div>
     </div>
   )

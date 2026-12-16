@@ -31,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(p => p.PhotoUrl).HasMaxLength(500);
             e.Property(p => p.Source).HasConversion<string>().HasMaxLength(16);
             e.Property(p => p.Position).HasConversion<string>().HasMaxLength(32);
+            e.Property(p => p.DetailedPosition).HasMaxLength(40);
             e.Property(p => p.Foot).HasConversion<string>().HasMaxLength(8);
             e.Property(p => p.MarketValueEur).HasPrecision(14, 2);
 

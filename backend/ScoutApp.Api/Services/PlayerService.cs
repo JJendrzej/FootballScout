@@ -74,7 +74,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
         }
 
         return new PlayerDetailDto(
-            p.Id, p.FirstName, p.LastName, p.Position, p.Foot, p.BirthDate,
+            p.Id, p.FirstName, p.LastName, p.Position, p.DetailedPosition, p.Foot, p.BirthDate,
             p.Nationality, p.HeightCm, p.TeamId, p.Team?.Name, p.MarketValueEur, p.PhotoUrl,
             p.Source, p.ExternalId, p.WatchlistEntry is not null, p.CreatedAt, p.UpdatedAt,
             statsDto, PlayerProfileBuilder.RadarKeys(p.Position, statsDto));
