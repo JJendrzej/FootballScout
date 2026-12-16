@@ -14,6 +14,7 @@ public class MetaService(IOptions<ScoutingOptions> options) : IMetaService
         return new MetaDto(
             opt.CurrentSeason,
             opt.MinMinutesForPercentiles,
+            opt.ShowPersonalData,
             Enum.GetValues<Position>()
                 .Select(p => new PositionOptionDto(p, Labels.Positions[p].Label, Labels.Positions[p].Short))
                 .ToList(),

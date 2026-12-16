@@ -20,6 +20,8 @@ export function PlayerFormPage() {
 
   const [form, setForm] = useState<PlayerUpsert>(EMPTY)
   const [isImported, setIsImported] = useState(false)
+    // nowy zawodnik i edycja ręcznego: pola zawsze widoczne; zawodnik z importu: zależnie od flagi
+  const showPersonal = (meta?.showPersonalData ?? false) || !isImported
   const [loading, setLoading] = useState(isEdit)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -85,8 +87,7 @@ export function PlayerFormPage() {
       {locked && (
         <div className="info">
           Ten zawodnik pochodzi z importu danych – imię, nazwisko, pozycja, narodowość i drużyna
-          są tylko do odczytu (ponowny import by je nadpisał). Datę urodzenia, wzrost, nogę,
-          wartość rynkową i zdjęcie uzupełniasz ręcznie.
+          są tylko do odczytu (ponowny import by je nadpisał).
         </div>
       )}
       {error && <ErrorBox message={error} />}
@@ -108,6 +109,7 @@ export function PlayerFormPage() {
               {meta?.positions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select>
           </Field>
+          {showPersonal && (
           <Field label="Lepsza noga" error={errorFor('foot')}>
             <select value={form.foot ?? ''}
               onChange={(e) => set('foot', (e.target.value || null) as PreferredFoot | null)}>
@@ -115,18 +117,23 @@ export function PlayerFormPage() {
               {meta?.feet.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
             </select>
           </Field>
+          )}
+          {showPersonal && (
           <Field label="Data urodzenia" error={errorFor('birthDate')}>
             <input type="date" value={form.birthDate ?? ''}
               onChange={(e) => set('birthDate', str(e.target.value))} />
           </Field>
+          )}
           <Field label="Narodowość" error={errorFor('nationality')}>
             <input value={form.nationality ?? ''} disabled={locked} maxLength={80}
               onChange={(e) => set('nationality', str(e.target.value))} />
           </Field>
+          {showPersonal && (
           <Field label="Wzrost (cm)" error={errorFor('heightCm')}>
             <input type="number" min={140} max={220} value={form.heightCm ?? ''}
               onChange={(e) => set('heightCm', num(e.target.value))} />
           </Field>
+          )}
           <Field label="Drużyna" error={errorFor('teamId')}>
             <select value={form.teamId ?? ''} disabled={locked}
               onChange={(e) => set('teamId', num(e.target.value))}>
@@ -134,10 +141,12 @@ export function PlayerFormPage() {
               {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </Field>
+          {showPersonal && (
           <Field label="Wartość rynkowa (EUR)" error={errorFor('marketValueEur')}>
             <input type="number" min={0} step={10000} value={form.marketValueEur ?? ''}
               onChange={(e) => set('marketValueEur', num(e.target.value))} />
           </Field>
+          )}
           <Field label="Adres zdjęcia (URL)" error={errorFor('photoUrl')}>
             <input type="url" value={form.photoUrl ?? ''} maxLength={500}
               onChange={(e) => set('photoUrl', str(e.target.value))} />

@@ -36,13 +36,22 @@ public static class PlayerProfileBuilder
                 percentile is double p ? (double?)Math.Round(p, 1) : null));
         }
 
+        //Grupy w kolejności ważnej dla pozycji; OrderBy jest stabilne, więc w grupie zostaje kolejność z katalogu
+        var groupOrder = MetricCatalog.GroupOrder[position];
+        int GroupRank(string group)
+        {
+            var i = Array.IndexOf(groupOrder, group);
+            return i >= 0 ? i : groupOrder.Length;
+        }
+        var orderedMetrics = metrics.OrderBy(m => GroupRank(m.Group)).ToList();
+
         return new SeasonStatsDto(
             stats.Season, stats.Competition, stats.Matches, stats.Minutes, stats.Goals, stats.Assists,
-            stats.CleanSheets, stats.GoalsConceded,
+            stats.CleanSheets, stats.GoalsConceded, stats.YellowCards, stats.RedCards,
             BelowMinimumMinutes: stats.Minutes < minMinutes,
             ComparisonGroupSize: peers.Count,
             MinMinutes: minMinutes,
-            Metrics: metrics);
+            Metrics: orderedMetrics);
     }
 
     ///<summary>Pierwsze metryki z profilu pozycji, dla których zawodnik ma wartość</summary>

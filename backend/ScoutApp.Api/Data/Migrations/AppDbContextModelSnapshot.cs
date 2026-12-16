@@ -79,6 +79,11 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DetailedPosition")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("detailed_position");
+
                     b.Property<string>("ExternalId")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -165,9 +170,29 @@ namespace ScoutApp.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AerialsLost")
+                        .HasColumnType("integer")
+                        .HasColumnName("aerials_lost");
+
+                    b.Property<int>("AerialsWon")
+                        .HasColumnType("integer")
+                        .HasColumnName("aerials_won");
+
                     b.Property<int>("Assists")
                         .HasColumnType("integer")
                         .HasColumnName("assists");
+
+                    b.Property<int>("BallLosses")
+                        .HasColumnType("integer")
+                        .HasColumnName("ball_losses");
+
+                    b.Property<int>("BallRecoveries")
+                        .HasColumnType("integer")
+                        .HasColumnName("ball_recoveries");
+
+                    b.Property<int>("Blocks")
+                        .HasColumnType("integer")
+                        .HasColumnName("blocks");
 
                     b.Property<int>("Claims")
                         .HasColumnType("integer")
@@ -177,11 +202,23 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("clean_sheets");
 
+                    b.Property<int>("Clearances")
+                        .HasColumnType("integer")
+                        .HasColumnName("clearances");
+
                     b.Property<string>("Competition")
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("competition");
+
+                    b.Property<int>("Crosses")
+                        .HasColumnType("integer")
+                        .HasColumnName("crosses");
+
+                    b.Property<int>("CrossesCompleted")
+                        .HasColumnType("integer")
+                        .HasColumnName("crosses_completed");
 
                     b.Property<int>("FullMatches")
                         .HasColumnType("integer")
@@ -219,6 +256,18 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("passes_completed");
 
+                    b.Property<int>("PassesIntoBox")
+                        .HasColumnType("integer")
+                        .HasColumnName("passes_into_box");
+
+                    b.Property<int>("PenaltyGoals")
+                        .HasColumnType("integer")
+                        .HasColumnName("penalty_goals");
+
+                    b.Property<double>("PenaltyXg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("penalty_xg");
+
                     b.Property<int>("PlayerId")
                         .HasColumnType("integer")
                         .HasColumnName("player_id");
@@ -227,9 +276,17 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("pressures");
 
+                    b.Property<int>("ProgressiveCarries")
+                        .HasColumnType("integer")
+                        .HasColumnName("progressive_carries");
+
                     b.Property<int>("ProgressivePasses")
                         .HasColumnType("integer")
                         .HasColumnName("progressive_passes");
+
+                    b.Property<int>("RedCards")
+                        .HasColumnType("integer")
+                        .HasColumnName("red_cards");
 
                     b.Property<int>("Saves")
                         .HasColumnType("integer")
@@ -244,6 +301,10 @@ namespace ScoutApp.Api.Data.Migrations
                     b.Property<int>("Shots")
                         .HasColumnType("integer")
                         .HasColumnName("shots");
+
+                    b.Property<int>("ShotsOnTarget")
+                        .HasColumnType("integer")
+                        .HasColumnName("shots_on_target");
 
                     b.Property<int>("ShotsOnTargetFaced")
                         .HasColumnType("integer")
@@ -261,13 +322,29 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("tackles");
 
+                    b.Property<int>("TacklesWon")
+                        .HasColumnType("integer")
+                        .HasColumnName("tackles_won");
+
+                    b.Property<double>("Xa")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xa");
+
                     b.Property<double>("Xg")
                         .HasColumnType("double precision")
                         .HasColumnName("xg");
 
+                    b.Property<double>("XgFaced")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xg_faced");
+
                     b.Property<double>("XgOnTargetFaced")
                         .HasColumnType("double precision")
                         .HasColumnName("xg_on_target_faced");
+
+                    b.Property<int>("YellowCards")
+                        .HasColumnType("integer")
+                        .HasColumnName("yellow_cards");
 
                     b.HasKey("Id")
                         .HasName("pk_player_season_stats");

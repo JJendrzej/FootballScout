@@ -5,7 +5,7 @@
     /// </summary>
     /// 
     public record MetaDto(
-        string CurrentSeason, int MinMinutesForPercentiles,
+        string CurrentSeason, int MinMinutesForPercentiles, bool ShowPersonalData,
         IReadOnlyList<PositionOptionDto> Positions,
         IReadOnlyList<FootOptionDto> Feet,
         IReadOnlyList<MetricInfoDto> Metrics);

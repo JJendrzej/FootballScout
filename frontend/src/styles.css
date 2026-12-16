@@ -117,12 +117,15 @@ th.sortable:hover { color: var(--text); }
 .facts dt { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .facts dd { margin: 2px 0 0; font-weight: 500; }
 
-.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 .tile { text-align: center; padding: 16px; }
 .tile-value { font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tile-label { color: var(--muted); font-size: 0.85rem; }
+.card-marker { display: inline-block; width: 0.55em; height: 0.8em; border-radius: 2px; margin-right: 0.35em; vertical-align: 0.05em; }
+.card-marker.yellow { background: #f5c518; }
+.card-marker.red { background: #d62828; }
 
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
 .radar { margin-top: 4px; }
 .tooltip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
 
@@ -130,6 +133,12 @@ table.metrics td { padding: 5px 0; border-bottom: 1px solid #f0f2f1; }
 table.metrics td:first-child { width: 42%; }
 table.metrics .value { width: 26%; padding-right: 14px; }
 .unit { color: var(--muted); font-size: 0.78rem; }
+/* Grupy metryk w siatce: kolumny min. 340 px rozciągnięte na całą szerokość, nagłówki grup w jednej linii */
+.metric-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px 40px; align-items: start; }
+.metric-groups h3 { margin-top: 4px; }
+.metric-groups table.metrics td:first-child { width: auto; }
+.metric-groups table.metrics .value { width: 1%; white-space: nowrap; }
+.metric-groups table.metrics .pct-cell { width: 26%; min-width: 90px; }
 .pct-cell { width: 32%; }
 .pct { display: flex; align-items: center; gap: 8px; }
 .pct-track { flex: 1; height: 8px; background: #eef1f0; border-radius: 999px; overflow: hidden; }

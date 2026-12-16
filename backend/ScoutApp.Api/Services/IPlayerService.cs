@@ -9,7 +9,7 @@ public interface IPlayerService
     /// <summary> Profil ze statystykami sezonu i percentylami w obrębie pozycji</summary>
     Task<PlayerDetailDto> GetDetailAsync(int id, CancellationToken ct = default);
 
-    ///summary>Dodaje zawodnika ręcznie (Source = Manual), zwraca jego id </summary>
+    ///<summary>Dodaje zawodnika ręcznie (Source = Manual), zwraca jego id </summary>
     Task<int> CreateAsync(PlayerUpsertDto dto, CancellationToken ct = default);
 
     /// <summary>U zawodnika z importu zmienia tylko pola edytowalne przez skauta</summary>
