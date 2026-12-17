@@ -19,6 +19,7 @@ builder.Services.AddScoped<IWatchlistService, WatchlistService>();
 builder.Services.AddScoped<ITeamService, TeamService>();
 builder.Services.AddScoped<IMetaService, MetaService>();
 builder.Services.AddScoped<IScoutReportService, ScoutReportService>();
+builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

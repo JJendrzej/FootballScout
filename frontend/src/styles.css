@@ -168,7 +168,7 @@ table.metrics .value { width: 26%; padding-right: 14px; }
 .field.has-error input, .field.has-error select { border-color: var(--danger); }
 .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 
-/* Raport skauta*/
+/*raport skauta*/
 .report-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .report-head h2 { margin: 0; }
 .report-grid { display: grid; grid-template-columns: minmax(280px, 2fr) 3fr; gap: 32px; align-items: start; }
@@ -184,8 +184,48 @@ table.metrics .value { width: 26%; padding-right: 14px; }
 .report-observation-edit { display: grid; grid-template-columns: 2fr 1fr; gap: 12px 16px; }
 .report-ratings-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 16px; }
 
+/*historia meczów: karta obok radaru, tej samej wysokości; lista przewijana w środku*/
+.match-history { display: flex; flex-direction: column; min-width: 0; }
+.match-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.match-scroll { position: relative; flex: 1; min-height: 320px; }
+.match-list { position: absolute; inset: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 4px 0 0; }
+.match-row { border-bottom: 1px solid #f0f2f1; }
+.match-summary { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 50px 42px; align-items: center; gap: 8px;
+  padding: 8px 4px; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+.match-summary:hover, .match-row.open .match-summary { background: #f7f9f8; }
+.result-badge { display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; padding: 3px 0;
+  font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.result-badge.win { background: #e3f4e8; color: #22753a; }
+.result-badge.draw { background: #eef0f2; color: #475467; }
+.result-badge.loss { background: #fdeaea; color: #b42318; }
+.match-main { display: flex; flex-direction: column; min-width: 0; }
+.match-opponent { display: flex; align-items: center; gap: 4px; min-width: 0; font-weight: 500; }
+.match-opponent-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.venue { flex: none; width: 1.1em; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+.match-meta { color: var(--muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-stats { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.chip { font-size: 0.74rem; padding: 2px 6px; border-radius: 999px; background: #f2f4f3; color: #475467; white-space: nowrap; }
+.chip.strong { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.match-events { display: flex; align-items: center; justify-content: flex-start; gap: 5px; font-size: 0.85rem; }
+.match-events .card-marker { margin: 0; }
+.event { white-space: nowrap; font-weight: 600; }
+.event sub { font-size: 0.68rem; margin-left: 1px; }
+.event.assist { color: var(--accent); font-size: 0.78rem; }
+.match-minutes { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+.match-role { color: var(--muted); font-size: 0.72rem; white-space: nowrap; }
+.match-details { padding: 2px 8px 12px 60px; }
+.match-details > p { margin: 2px 0 6px; }
+.match-detail-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 20px; }
+.match-detail-groups h4 { margin: 6px 0 2px; font-size: 0.76rem; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+.match-detail-groups dl { margin: 0; font-size: 0.8rem; }
+.match-detail-groups dl div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #edf0ee; padding: 2px 0; }
+.match-detail-groups dt { color: var(--muted); }
+.match-detail-groups dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+
 @media (max-width: 900px) {
   .stats-grid, .form-grid, .report-grid, .report-observation-edit { grid-template-columns: 1fr; }
+  .match-scroll { min-height: 420px; }
+  .match-details { padding-left: 8px; }
   .tiles { grid-template-columns: repeat(2, 1fr); }
   .profile { flex-direction: column; }
   .topbar-inner { gap: 12px; }
