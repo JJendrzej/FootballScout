@@ -1,6 +1,6 @@
 """
-Buduje statystyki zawodnik × sezon z pobranych plików StatsBomb Open Data
-i zapisuje je do PostgreSQL (tabele teams, players, player_season_stats)
+Buduje statystyki zawodnik × mecz i zawodnik × sezon z pobranych plików StatsBomb Open Data
+i zapisuje je do PostgreSQL (tabele teams, players, player_season_stats, matches, player_match_stats)
 
 Kroki:
   1. Lista meczów z matches/{competition}/{season}.json.
@@ -8,7 +8,9 @@ Kroki:
      - lineups -> minuty gry każdego zawodnika i pozycje (z czasem gry na każdej,
        z doliczonym czasem 1. połowy i z uwzględnieniem czerwonych kartek),
      - events  -> zliczenia zdarzeń (strzały, xG, podania, odbiory...).
-  3. Agregacja do sezonu: sumy + minuty. Wartości /90 i percentyle liczy API
+  3. Zapamiętanie statystyk z każdego meczu (historia meczów) i agregacja do sezonu:
+     sumy + minuty (minuty sezonu = suma zaokrąglonych minut z meczów, więc mecze sumują się do sezonu).
+     Wartości /90 i percentyle liczy API
   4. Zapis CSV (data/processed/) i upsert do bazy po (source, external_id)
 
 Użycie:
@@ -460,13 +462,58 @@ class SeasonPlayer:
     player_id: int
     info: dict
     seconds: int = 0
+    minutes: int = 0
     matches: int = 0
     positions: Counter = field(default_factory=Counter)
     teams: Counter = field(default_factory=Counter)
     stats: Counter = field(default_factory=Counter)
 
 
-def build_season(raw: Path, competition_id: int, season_id: int) -> tuple[pd.DataFrame, dict[int, str], str, str]:
+@dataclass
+class SeasonData:
+    players: pd.DataFrame        #zawodnik × sezon (player_season_stats)
+    teams: dict[int, str]
+    competition: str
+    season: str
+    matches: pd.DataFrame        #mecz (matches)
+    player_matches: pd.DataFrame #zawodnik × mecz (player_match_stats)
+
+
+def match_row(m: dict) -> dict:
+    """Wiersz tabeli matches z pliku matches/{competition}/{season}.json"""
+    return {
+        "external_id": f"sb:{m['match_id']}",
+        "season": m["season"]["season_name"],
+        "competition": m["competition"]["competition_name"],
+        "match_date": m["match_date"],
+        "match_week": m.get("match_week"),
+        "home_team_external_id": f"sb:{m['home_team']['home_team_id']}",
+        "away_team_external_id": f"sb:{m['away_team']['away_team_id']}",
+        "home_score": m["home_score"],
+        "away_score": m["away_score"],
+    }
+
+
+def player_match_row(player_id: int, match_id: int, pm: dict, minutes: int, counted: Counter) -> dict:
+    """Wiersz tabeli player_match_stats: minuty, pozycja w meczu i te same statystyki co w sezonie"""
+    main_position = pm["positions"].most_common(1)[0][0]
+    starting = any(pos.get("start_reason") == "Starting XI" for pos in pm["info"].get("positions", []))
+    row = {
+        "player_external_id": f"sb:{player_id}",
+        "match_external_id": f"sb:{match_id}",
+        "team_external_id": f"sb:{pm['team_id']}",
+        "minutes": minutes,
+        "started": starting,
+        "position": POSITION_LABELS_PL.get(main_position, main_position),
+    }
+    for f in STAT_FIELDS:
+        row[f] = counted.get(f, 0)
+    for f in FLOAT_FIELDS:
+        row[f] = round(float(row[f]), 3)
+    return row
+
+
+def build_season(raw: Path, competition_id: int, season_id: int) -> SeasonData:
     matches_path = raw / "matches" / str(competition_id) / f"{season_id}.json"
     if not matches_path.exists():
         sys.exit(f"Brak {matches_path}. Najpierw uruchom: python etl/download_statsbomb.py")
@@ -477,6 +524,8 @@ def build_season(raw: Path, competition_id: int, season_id: int) -> tuple[pd.Dat
 
     players: dict[int, SeasonPlayer] = {}
     teams: dict[int, str] = {}
+    match_rows: list[dict] = []         #jeden wiersz na mecz (tabela matches)
+    player_match_rows: list[dict] = []  #zawodnik × mecz (tabela player_match_stats)
     skipped = 0
 
     for i, m in enumerate(sorted(matches, key=lambda x: x["match_date"]), start=1):
@@ -497,13 +546,19 @@ def build_season(raw: Path, competition_id: int, season_id: int) -> tuple[pd.Dat
         for pid, card_counts in cards_from_lineups(lineups).items():
             counted.setdefault(pid, Counter()).update(card_counts)
 
+        match_rows.append(match_row(m))
+
         for pid, pm in played.items():
             teams[pm["team_id"]] = pm["team_name"]
             if pm["seconds"] <= 0:
                 continue  #rezerwowy, który nie wszedł
+            minutes = round(pm["seconds"] / 60)
+            player_match_rows.append(player_match_row(pid, mid, pm, minutes, counted.get(pid, Counter())))
+
             sp = players.setdefault(pid, SeasonPlayer(pid, pm["info"]))
-            sp.info = pm["info"]  # najświeższe dane osobowe
+            sp.info = pm["info"]  #najświeższe dane osobowe
             sp.seconds += pm["seconds"]
+            sp.minutes += minutes
             sp.matches += 1
             sp.positions.update(pm["positions"])
             sp.teams[pm["team_id"]] += pm["seconds"]
@@ -549,7 +604,7 @@ def build_season(raw: Path, competition_id: int, season_id: int) -> tuple[pd.Dat
             "season": season,
             "competition": competition,
             "matches": sp.matches,
-            "minutes": round(sp.seconds / 60),
+            "minutes": sp.minutes,
         }
         for f in STAT_FIELDS:
             row[f] = sp.stats.get(f, 0)
@@ -569,7 +624,32 @@ def build_season(raw: Path, competition_id: int, season_id: int) -> tuple[pd.Dat
              print(f"    {c}")
 
     df = pd.DataFrame(rows).sort_values(["team_external_id", "last_name"]).reset_index(drop=True)
-    return df, teams, competition, season
+    #historia meczów tylko dla zawodników, którzy trafili do tabeli players (bez nieznanych pozycji)
+    pm_df = pd.DataFrame(player_match_rows)
+    pm_df = pm_df[pm_df.player_external_id.isin(df.external_id)].reset_index(drop=True)
+    return SeasonData(df, teams, competition, season, pd.DataFrame(match_rows), pm_df)
+
+
+def check_match_totals(data: SeasonData) -> int:
+    """
+    Kontrola: suma statystyk z meczów = statystyki sezonu (dla każdego zawodnika i każdej kolumny).
+    xG itp. porównywane z tolerancją, bo każdy mecz jest zaokrąglany do 3 miejsc
+    """
+    pm = data.player_matches
+    sums = pm.groupby("player_external_id")[["minutes", *STAT_FIELDS]].sum()
+    sums["matches"] = pm.groupby("player_external_id").size()
+    season = data.players.set_index("external_id")[["matches", "minutes", *STAT_FIELDS]]
+    diff = (sums.reindex(season.index).fillna(0) - season).abs()
+    bad = 0
+    for col in diff.columns:
+        tolerance = 0.01 if col in FLOAT_FIELDS else 0
+        n = int((diff[col] > tolerance).sum())
+        if n:
+            bad += n
+            print(f"  UWAGA: kolumna {col}: {n} zawodników z inną sumą meczów niż sezon")
+    if not bad:
+        print(f"  historia meczów: {len(pm)} wierszy, suma meczów = sezon dla wszystkich kolumn")
+    return bad
 
 
 #Zapis do bazy
@@ -587,8 +667,20 @@ STATS_UPSERT_SQL = f"""
 """
 
 
-def write_to_db(df: pd.DataFrame, teams: dict[int, str], dsn: str) -> None:
+#historia meczów: te same statystyki co sezon + minuty, wyjście w pierwszym składzie i pozycja w meczu
+MATCH_STATS_COLUMNS = ["minutes", "started", "position", *STAT_FIELDS]
+MATCH_STATS_UPSERT_SQL = f"""
+    INSERT INTO player_match_stats (player_id, match_id, team_id, {", ".join(MATCH_STATS_COLUMNS)})
+    VALUES ({", ".join(["%s"] * (3 + len(MATCH_STATS_COLUMNS)))})
+    ON CONFLICT (player_id, match_id) DO UPDATE SET
+        team_id = EXCLUDED.team_id, {", ".join(f"{c} = EXCLUDED.{c}" for c in MATCH_STATS_COLUMNS)}
+"""
+
+
+def write_to_db(data: SeasonData, dsn: str) -> None:
     import psycopg  # import tutaj, żeby --no-db działało bez psycopg
+
+    df, teams = data.players, data.teams
 
     now = datetime.now(timezone.utc)
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
@@ -614,6 +706,7 @@ def write_to_db(df: pd.DataFrame, teams: dict[int, str], dsn: str) -> None:
             team_ids[ext] = cur.fetchone()[0]
 
         #zawodnicy + statystyki
+        player_ids: dict[str, int] = {}
         for r in df.itertuples(index=False):
             cur.execute(
                 """
@@ -635,13 +728,54 @@ def write_to_db(df: pd.DataFrame, teams: dict[int, str], dsn: str) -> None:
                 ),
             )
             player_id = cur.fetchone()[0]
+            player_ids[r.external_id] = player_id
 
             cur.execute(STATS_UPSERT_SQL, (
                 player_id, r.season, r.competition,
                 *(float(getattr(r, c)) if c in FLOAT_FIELDS else int(getattr(r, c)) for c in STATS_COLUMNS),
             ))
+
+        #mecze
+        match_ids: dict[str, int] = {}
+        for m in data.matches.itertuples(index=False):
+            cur.execute(
+                """
+                INSERT INTO matches (external_id, season, competition, match_date, match_week,
+                                     home_team_id, away_team_id, home_score, away_score)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (external_id) DO UPDATE SET
+                    season = EXCLUDED.season, competition = EXCLUDED.competition,
+                    match_date = EXCLUDED.match_date, match_week = EXCLUDED.match_week,
+                    home_team_id = EXCLUDED.home_team_id, away_team_id = EXCLUDED.away_team_id,
+                    home_score = EXCLUDED.home_score, away_score = EXCLUDED.away_score
+                RETURNING id
+                """,
+                (
+                    m.external_id, m.season, m.competition, m.match_date, none_if_nan(m.match_week),
+                    team_ids[m.home_team_external_id], team_ids[m.away_team_external_id],
+                    int(m.home_score), int(m.away_score),
+                ),
+            )
+            match_ids[m.external_id] = cur.fetchone()[0]
+
+        #historia meczów zawodników
+        for r in data.player_matches.itertuples(index=False):
+            cur.execute(MATCH_STATS_UPSERT_SQL, (
+                player_ids[r.player_external_id], match_ids[r.match_external_id], team_ids[r.team_external_id],
+                *(match_stat_value(c, getattr(r, c)) for c in MATCH_STATS_COLUMNS),
+            ))
         conn.commit()
-    print(f"Zapisano do bazy: {len(team_ids)} drużyn, {len(df)} zawodników ze statystykami.")
+    print(f"Zapisano do bazy: {len(team_ids)} drużyn, {len(df)} zawodników ze statystykami, "
+          f"{len(match_ids)} meczów, {len(data.player_matches)} wierszy historii meczów.")
+
+
+def match_stat_value(column: str, value):
+    """Typ wartości dla psycopg: bool / tekst / float / int"""
+    if column == "started":
+        return bool(value)
+    if column == "position":
+        return str(value)
+    return float(value) if column in FLOAT_FIELDS else int(value)
 
 
 def short_name(name: str) -> str:
@@ -671,8 +805,9 @@ def main() -> int:
     args = ap.parse_args()
 
     print("Przetwarzam mecze...")
-    df, teams, competition, season = build_season(args.raw, args.competition, args.season)
-    print(f"{competition} {season}: {len(teams)} drużyn, {len(df)} zawodników z minutami > 0")
+    data = build_season(args.raw, args.competition, args.season)
+    df = data.players
+    print(f"{data.competition} {data.season}: {len(data.teams)} drużyn, {len(df)} zawodników z minutami > 0")
 
     args.out.mkdir(parents=True, exist_ok=True)
     csv_path = args.out / f"player_season_{args.competition}_{args.season}.csv"
@@ -680,6 +815,7 @@ def main() -> int:
     print(f"CSV: {csv_path}")
 
     print("\nPodsumowanie (kontrola poprawności):")
+    check_match_totals(data)
     print(f"  zawodnicy z >= 450 min: {(df.minutes >= 450).sum()}")
     print(f"  suma goli: {df.goals.sum()}, suma xG: {df.xg.sum():.1f}")
     print("  liczba zawodników na pozycjach:")
@@ -697,9 +833,10 @@ def main() -> int:
     print(top.to_string(index=False))
 
     if not args.no_db:
-        write_to_db(df, teams, args.db)
+        write_to_db(data, args.db)
     return 0
 
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ScoutApp.Api.Domain.Entities;
+using Match = ScoutApp.Api.Domain.Entities.Match;
 
 namespace ScoutApp.Api.Data;
 
@@ -12,6 +13,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<WatchlistEntry> WatchlistEntries => Set<WatchlistEntry>();
     public DbSet<ScoutReport> ScoutReports => Set<ScoutReport>();
+    public DbSet<Match> Matches => Set<Match>();
+    public DbSet<PlayerMatchStats> PlayerMatchStats => Set<PlayerMatchStats>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -77,6 +80,30 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(r => r.PlayerId).IsUnique(); //jeden raport na zawodnika
             e.HasOne(r => r.Player).WithOne(p => p.ScoutReport)
                 .HasForeignKey<ScoutReport>(r => r.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<Match>(e =>
+        {
+            e.Property(m => m.ExternalId).HasMaxLength(50).IsRequired();
+            e.Property(m => m.Season).HasMaxLength(20).IsRequired();
+            e.Property(m => m.Competition).HasMaxLength(80).IsRequired();
+            e.HasIndex(m => m.ExternalId).IsUnique(); //upsert meczów z ETL
+            e.HasOne(m => m.HomeTeam).WithMany()
+                .HasForeignKey(m => m.HomeTeamId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(m => m.AwayTeam).WithMany()
+                .HasForeignKey(m => m.AwayTeamId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<PlayerMatchStats>(e =>
+        {
+            e.Property(s => s.Position).HasMaxLength(40);
+            e.HasIndex(s => new { s.PlayerId, s.MatchId }).IsUnique(); //upsert z ETL, jeden wiersz na mecz
+            e.HasOne(s => s.Player).WithMany(p => p.MatchStats)
+                .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(s => s.Match).WithMany(m => m.PlayerStats)
+                .HasForeignKey(s => s.MatchId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(s => s.Team).WithMany()
+                .HasForeignKey(s => s.TeamId).OnDelete(DeleteBehavior.Restrict);
         });
 
         ApplySnakeCaseNames(b);

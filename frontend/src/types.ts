@@ -160,3 +160,37 @@ export interface NoteUpsert {
   content: string
   rating: number | null
 }
+
+export type MatchResult = 'Win' | 'Draw' | 'Loss'
+
+export interface MatchStat {
+  key: string
+  label: string
+  short: string
+  group: string | null
+  value: number | null
+  decimals: number
+  unit: string
+}
+
+export interface PlayerMatch {
+  matchId: number
+  date: string
+  matchWeek: number | null
+  teamName: string
+  opponentName: string
+  isHome: boolean
+  teamScore: number
+  opponentScore: number
+  result: MatchResult
+  minutes: number
+  started: boolean
+  position: string | null
+  goals: number
+  assists: number
+  yellowCards: number
+  redCards: number
+  cleanSheet: boolean
+  highlights: MatchStat[]
+  details: MatchStat[]
+}

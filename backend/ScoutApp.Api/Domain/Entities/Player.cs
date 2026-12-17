@@ -33,6 +33,7 @@ public class Player
     public DateTime UpdatedAt { get; set; }
 
     public List<PlayerSeasonStats> SeasonStats { get; set; } = new();
+    public List<PlayerMatchStats> MatchStats { get; set; } = new();
     public List<Note> Notes { get; set; } = new();
     public WatchlistEntry? WatchlistEntry { get; set; }
     public ScoutReport? ScoutReport { get; set; }

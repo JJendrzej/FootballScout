@@ -22,6 +22,73 @@ namespace ScoutApp.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Match", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AwayScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("away_score");
+
+                    b.Property<int>("AwayTeamId")
+                        .HasColumnType("integer")
+                        .HasColumnName("away_team_id");
+
+                    b.Property<string>("Competition")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("competition");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("external_id");
+
+                    b.Property<int>("HomeScore")
+                        .HasColumnType("integer")
+                        .HasColumnName("home_score");
+
+                    b.Property<int>("HomeTeamId")
+                        .HasColumnType("integer")
+                        .HasColumnName("home_team_id");
+
+                    b.Property<DateOnly>("MatchDate")
+                        .HasColumnType("date")
+                        .HasColumnName("match_date");
+
+                    b.Property<int?>("MatchWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_week");
+
+                    b.Property<string>("Season")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("season");
+
+                    b.HasKey("Id")
+                        .HasName("pk_matches");
+
+                    b.HasIndex("AwayTeamId")
+                        .HasDatabaseName("ix_matches_away_team_id");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_matches_external_id");
+
+                    b.HasIndex("HomeTeamId")
+                        .HasDatabaseName("ix_matches_home_team_id");
+
+                    b.ToTable("matches");
+                });
+
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Note", b =>
                 {
                     b.Property<int>("Id")
@@ -164,6 +231,208 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasDatabaseName("ix_players_source_external_id");
 
                     b.ToTable("players");
+                });
+
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.PlayerMatchStats", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AerialsLost")
+                        .HasColumnType("integer")
+                        .HasColumnName("aerials_lost");
+
+                    b.Property<int>("AerialsWon")
+                        .HasColumnType("integer")
+                        .HasColumnName("aerials_won");
+
+                    b.Property<int>("Assists")
+                        .HasColumnType("integer")
+                        .HasColumnName("assists");
+
+                    b.Property<int>("BallLosses")
+                        .HasColumnType("integer")
+                        .HasColumnName("ball_losses");
+
+                    b.Property<int>("BallRecoveries")
+                        .HasColumnType("integer")
+                        .HasColumnName("ball_recoveries");
+
+                    b.Property<int>("Blocks")
+                        .HasColumnType("integer")
+                        .HasColumnName("blocks");
+
+                    b.Property<int>("Claims")
+                        .HasColumnType("integer")
+                        .HasColumnName("claims");
+
+                    b.Property<int>("CleanSheets")
+                        .HasColumnType("integer")
+                        .HasColumnName("clean_sheets");
+
+                    b.Property<int>("Clearances")
+                        .HasColumnType("integer")
+                        .HasColumnName("clearances");
+
+                    b.Property<int>("Crosses")
+                        .HasColumnType("integer")
+                        .HasColumnName("crosses");
+
+                    b.Property<int>("CrossesCompleted")
+                        .HasColumnType("integer")
+                        .HasColumnName("crosses_completed");
+
+                    b.Property<int>("FullMatches")
+                        .HasColumnType("integer")
+                        .HasColumnName("full_matches");
+
+                    b.Property<int>("Goals")
+                        .HasColumnType("integer")
+                        .HasColumnName("goals");
+
+                    b.Property<int>("GoalsConceded")
+                        .HasColumnType("integer")
+                        .HasColumnName("goals_conceded");
+
+                    b.Property<int>("Interceptions")
+                        .HasColumnType("integer")
+                        .HasColumnName("interceptions");
+
+                    b.Property<int>("KeyPasses")
+                        .HasColumnType("integer")
+                        .HasColumnName("key_passes");
+
+                    b.Property<int>("MatchId")
+                        .HasColumnType("integer")
+                        .HasColumnName("match_id");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("minutes");
+
+                    b.Property<int>("PassesAttempted")
+                        .HasColumnType("integer")
+                        .HasColumnName("passes_attempted");
+
+                    b.Property<int>("PassesCompleted")
+                        .HasColumnType("integer")
+                        .HasColumnName("passes_completed");
+
+                    b.Property<int>("PassesIntoBox")
+                        .HasColumnType("integer")
+                        .HasColumnName("passes_into_box");
+
+                    b.Property<int>("PenaltyGoals")
+                        .HasColumnType("integer")
+                        .HasColumnName("penalty_goals");
+
+                    b.Property<double>("PenaltyXg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("penalty_xg");
+
+                    b.Property<int>("PlayerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("position");
+
+                    b.Property<int>("Pressures")
+                        .HasColumnType("integer")
+                        .HasColumnName("pressures");
+
+                    b.Property<int>("ProgressiveCarries")
+                        .HasColumnType("integer")
+                        .HasColumnName("progressive_carries");
+
+                    b.Property<int>("ProgressivePasses")
+                        .HasColumnType("integer")
+                        .HasColumnName("progressive_passes");
+
+                    b.Property<int>("RedCards")
+                        .HasColumnType("integer")
+                        .HasColumnName("red_cards");
+
+                    b.Property<int>("Saves")
+                        .HasColumnType("integer")
+                        .HasColumnName("saves");
+
+                    b.Property<int>("Shots")
+                        .HasColumnType("integer")
+                        .HasColumnName("shots");
+
+                    b.Property<int>("ShotsOnTarget")
+                        .HasColumnType("integer")
+                        .HasColumnName("shots_on_target");
+
+                    b.Property<int>("ShotsOnTargetFaced")
+                        .HasColumnType("integer")
+                        .HasColumnName("shots_on_target_faced");
+
+                    b.Property<bool>("Started")
+                        .HasColumnType("boolean")
+                        .HasColumnName("started");
+
+                    b.Property<int>("SuccessfulDribbles")
+                        .HasColumnType("integer")
+                        .HasColumnName("successful_dribbles");
+
+                    b.Property<int>("SweeperActions")
+                        .HasColumnType("integer")
+                        .HasColumnName("sweeper_actions");
+
+                    b.Property<int>("Tackles")
+                        .HasColumnType("integer")
+                        .HasColumnName("tackles");
+
+                    b.Property<int>("TacklesWon")
+                        .HasColumnType("integer")
+                        .HasColumnName("tackles_won");
+
+                    b.Property<int>("TeamId")
+                        .HasColumnType("integer")
+                        .HasColumnName("team_id");
+
+                    b.Property<double>("Xa")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xa");
+
+                    b.Property<double>("Xg")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xg");
+
+                    b.Property<double>("XgFaced")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xg_faced");
+
+                    b.Property<double>("XgOnTargetFaced")
+                        .HasColumnType("double precision")
+                        .HasColumnName("xg_on_target_faced");
+
+                    b.Property<int>("YellowCards")
+                        .HasColumnType("integer")
+                        .HasColumnName("yellow_cards");
+
+                    b.HasKey("Id")
+                        .HasName("pk_player_match_stats");
+
+                    b.HasIndex("MatchId")
+                        .HasDatabaseName("ix_player_match_stats_match_id");
+
+                    b.HasIndex("TeamId")
+                        .HasDatabaseName("ix_player_match_stats_team_id");
+
+                    b.HasIndex("PlayerId", "MatchId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_player_match_stats_player_id_match_id");
+
+                    b.ToTable("player_match_stats");
                 });
 
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.PlayerSeasonStats", b =>
@@ -495,6 +764,27 @@ namespace ScoutApp.Api.Data.Migrations
                     b.ToTable("watchlist_entries");
                 });
 
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Match", b =>
+                {
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Team", "AwayTeam")
+                        .WithMany()
+                        .HasForeignKey("AwayTeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_teams_away_team_id");
+
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Team", "HomeTeam")
+                        .WithMany()
+                        .HasForeignKey("HomeTeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_teams_home_team_id");
+
+                    b.Navigation("AwayTeam");
+
+                    b.Navigation("HomeTeam");
+                });
+
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Note", b =>
                 {
                     b.HasOne("ScoutApp.Api.Domain.Entities.Player", "Player")
@@ -514,6 +804,36 @@ namespace ScoutApp.Api.Data.Migrations
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_players_teams_team_id");
+
+                    b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.PlayerMatchStats", b =>
+                {
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Match", "Match")
+                        .WithMany("PlayerStats")
+                        .HasForeignKey("MatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_match_stats_matches_match_id");
+
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Player", "Player")
+                        .WithMany("MatchStats")
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_match_stats_players_player_id");
+
+                    b.HasOne("ScoutApp.Api.Domain.Entities.Team", "Team")
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_match_stats_teams_team_id");
+
+                    b.Navigation("Match");
+
+                    b.Navigation("Player");
 
                     b.Navigation("Team");
                 });
@@ -554,8 +874,15 @@ namespace ScoutApp.Api.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Match", b =>
+                {
+                    b.Navigation("PlayerStats");
+                });
+
             modelBuilder.Entity("ScoutApp.Api.Domain.Entities.Player", b =>
                 {
+                    b.Navigation("MatchStats");
+
                     b.Navigation("Notes");
 
                     b.Navigation("ScoutReport");

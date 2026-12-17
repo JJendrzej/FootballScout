@@ -1,5 +1,5 @@
 import type {
-  Meta, Note, NoteUpsert, PagedResult, PlayerDetail, PlayerListItem, PlayerUpsert, Team, ScoutReport, ScoutReportUpsert
+  Meta, Note, NoteUpsert, PagedResult, PlayerDetail, PlayerListItem, PlayerMatch, PlayerUpsert, Team, ScoutReport, ScoutReportUpsert
 } from './types'
 
 const BASE: string = import.meta.env.VITE_API_URL ?? '/api'
@@ -56,6 +56,7 @@ export const api = {
   players: (params: Record<string, QueryValue>) =>
     request<PagedResult<PlayerListItem>>('/players' + toQuery(params)),
   player: (id: number) => request<PlayerDetail>(`/players/${id}`),
+  playerMatches: (id: number) => request<PlayerMatch[]>(`/players/${id}/matches`),
   createPlayer: (dto: PlayerUpsert) =>
     request<{ id: number }>('/players', { method: 'POST', body: JSON.stringify(dto) }),
   updatePlayer: (id: number, dto: PlayerUpsert) =>

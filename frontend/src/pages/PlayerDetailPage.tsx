@@ -8,6 +8,7 @@ import { useMeta } from '../hooks'
 import { footLabel, formatDate, formatEur, formatNumber, positionLabel } from '../format'
 import type { MetricValue, PlayerDetail } from '../types'
 import { ScoutReportPanel } from '../components/ScoutReportPanel'
+import { MatchHistory } from '../components/MatchHistory'
 
 export function PlayerDetailPage() {
   const { id } = useParams()
@@ -74,7 +75,9 @@ export function PlayerDetailPage() {
       {isManual ? (
         <ScoutReportPanel playerId={player.id} initial={player.report} />
       ) : player.stats ? (
-        <StatsSection player={player} />
+        <StatsSection
+          player={player}
+          aside={<MatchHistory playerId={player.id} />} />
       ) : (
         <section className="card">
           <h2>Statystyki</h2>
