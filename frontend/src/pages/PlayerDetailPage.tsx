@@ -17,6 +17,7 @@ export function PlayerDetailPage() {
   const navigate = useNavigate()
   const [player, setPlayer] = useState<PlayerDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pdfBusy, setPdfBusy] = useState(false)
 
   useEffect(() => {
     setPlayer(null)
@@ -38,6 +39,17 @@ export function PlayerDetailPage() {
       navigate('/my-players')
     } catch (e) {
       setError((e as Error).message)
+    }
+  }
+
+  async function handlePdf() {
+    setPdfBusy(true)
+    try {
+      await api.downloadPlayerPdf(playerId)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setPdfBusy(false)
     }
   }
 
@@ -67,6 +79,8 @@ export function PlayerDetailPage() {
         </div>
         <div className="profile-actions">
           <WatchButton playerId={player.id} watched={player.isWatched} withLabel />
+          <button className="btn ghost" onClick={handlePdf} disabled={pdfBusy}>
+          {pdfBusy ? 'Generuję' : 'Pobierz PDF'}</button>
           <Link to={`/players/${player.id}/edit`} className="btn ghost">Edytuj</Link>
           {isManual && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
         </div>

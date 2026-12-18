@@ -6,6 +6,7 @@ using ScoutApp.Api.Errors;
 using ScoutApp.Api.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 builder.Services.Configure<ScoutingOptions>(builder.Configuration.GetSection("Scouting"));
 
@@ -20,6 +21,7 @@ builder.Services.AddScoped<ITeamService, TeamService>();
 builder.Services.AddScoped<IMetaService, MetaService>();
 builder.Services.AddScoped<IScoutReportService, ScoutReportService>();
 builder.Services.AddScoped<IMatchHistoryService, MatchHistoryService>();
+builder.Services.AddScoped<IPlayerReportService, PlayerReportService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
