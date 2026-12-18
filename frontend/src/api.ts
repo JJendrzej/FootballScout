@@ -15,27 +15,51 @@ export class ApiError extends Error {
   }
 }
 
+/**błąd HTTP jako ApiError z komunikatem z ProblemDetails*/
+async function toApiError(res: Response): Promise<ApiError> {
+  let message = `${res.status} ${res.statusText}`
+  let fieldErrors: Record<string, string[]> = {}
+  try {
+    //.NET Core zwraca błędy jako ProblemDetails / ValidationProblemDetails
+    const body = await res.json()
+    message = body.detail ?? body.title ?? message
+    if (body.errors) fieldErrors = body.errors
+  } catch {
+  }
+  return new ApiError(message, res.status, fieldErrors)
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(BASE + path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   })
 
-  if (!res.ok) {
-    let message = `${res.status} ${res.statusText}`
-    let fieldErrors: Record<string, string[]> = {}
-    try {
-      //.NET Core zwraca błędy jako ProblemDetails / ValidationProblemDetails
-      const body = await res.json()
-      message = body.detail ?? body.title ?? message
-      if (body.errors) fieldErrors = body.errors
-    } catch {
-    }
-    throw new ApiError(message, res.status, fieldErrors)
-  }
+  if (!res.ok) throw await toApiError(res)
 
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+/**nazwa pliku z nagłówka Content-Disposition (np. attachment; filename=raport-kane-harry.pdf)*/
+function fileNameFrom(header: string | null): string | null {
+  const match = header?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+  return match ? decodeURIComponent(match[1]) : null
+}
+
+/** Pobiera plik przez fetch i zapisuje go w przeglądarce*/
+async function download(path: string, fallbackName: string): Promise<void> {
+  const res = await fetch(BASE + path)
+  if (!res.ok) throw await toApiError(res)
+
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileNameFrom(res.headers.get('Content-Disposition')) ?? fallbackName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 type QueryValue = string | number | boolean | null | undefined
@@ -75,4 +99,6 @@ export const api = {
 
   saveReport: (playerId: number, dto: ScoutReportUpsert) =>
     request<ScoutReport>(`/players/${playerId}/report`, { method: 'PUT', body: JSON.stringify(dto) }),
+
+  downloadPlayerPdf: (playerId: number) => download(`/players/${playerId}/pdf`, `raport-${playerId}.pdf`),
 }
