@@ -231,3 +231,38 @@ table.metrics .value { width: 26%; padding-right: 14px; }
   .topbar-inner { gap: 12px; }
   .api-link { display: none; }
 }
+
+/*logowanie i użytkownicy*/
+.user-menu { display: flex; align-items: center; gap: 8px; }
+.user-menu .user-name { color: #c8d6cf; padding: 6px 10px; font-size: 0.9rem; }
+.btn.logout { color: #fff; border-color: rgba(255, 255, 255, 0.3); padding: 5px 12px; font-size: 0.9rem; }
+.btn.logout:hover { background: rgba(255, 255, 255, 0.1); }
+.auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(160deg, #0f2e20 0%, #1f7a4d 100%); }
+.auth-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 14px; padding: 28px; }
+.auth-card h1 { margin: 0; }
+.auth-card p { margin: -8px 0 0; }
+.auth-card .state.error { margin: 0; }
+.auth-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0f2e20; }
+.auth-submit { justify-content: center; margin-top: 4px; padding: 10px 14px; }
+.btn.small { padding: 4px 10px; font-size: 0.85rem; }
+.users-layout { display: flex; flex-direction: column; gap: 20px; }
+table.users th, table.users td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+table.users th { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; background: #fafbfa; }
+table.users td.actions { text-align: right; }
+.users-form { order: -1; display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 14px; align-items: start; }
+.users-form > h2, .users-form > .state { grid-column: 1 / -1; }
+.users-form > .btn { margin-top: 23px; }
+.users-form h2 { margin: 0; }
+.users-form > .users-hint { grid-column: 1 / -1; margin: -4px 0 0; }
+.users-form .btn.primary { justify-content: center; }
+.inline-password { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; white-space: normal; }
+.inline-password input { width: 160px; padding: 4px 8px; }
+.inline-password .field-error { flex-basis: 100%; text-align: right; }
+@media (max-width: 900px) {
+  .users-form { grid-template-columns: 1fr; }
+  .users-form > .btn { margin-top: 0; }
+}
+.note-author { color: var(--text); font-weight: 600; margin-right: 6px; }
+table.users td.actions .btn { margin: 2px 0 2px 6px; }
+table.users tr.blocked td:not(.actions) { color: var(--muted); }
+.status-blocked { color: var(--danger); font-weight: 600; }

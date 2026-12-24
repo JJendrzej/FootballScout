@@ -1,8 +1,25 @@
 import type {
-  Meta, Note, NoteUpsert, PagedResult, PlayerDetail, PlayerListItem, PlayerMatch, PlayerUpsert, Team, ScoutReport, ScoutReportUpsert
+  Meta, Note, NoteUpsert, PagedResult, PlayerDetail, PlayerListItem, PlayerMatch, PlayerUpsert, Team, ScoutReport, ScoutReportUpsert, AuthResponse, User, UserCreate
 } from './types'
 
 const BASE: string = import.meta.env.VITE_API_URL ?? '/api'
+
+//sesja w localStorage, żeby przetrwała odświeżenie
+const SESSION_KEY = 'scoutapp.session'
+ 
+export const session = {
+  /**sesja albo null, gdy brak lub token wygasł*/
+  load(): AuthResponse | null {
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null') as AuthResponse | null
+      if (s && new Date(s.expiresAt).getTime() > Date.now()) return s
+    } catch { /* uszkodzony wpis traktowany jako brak sesji*/ }
+    localStorage.removeItem(SESSION_KEY)
+    return null
+  },
+  save: (s: AuthResponse) => localStorage.setItem(SESSION_KEY, JSON.stringify(s)),
+  clear: () => localStorage.removeItem(SESSION_KEY),
+}
 
 export class ApiError extends Error {
   status: number
@@ -29,13 +46,31 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(message, res.status, fieldErrors)
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+//wywoływane przy 401 na zalogowanym użytkowniku (ustawia AuthProvider -> wylogowanie)
+let unauthorizedHandler: (() => void) | null = null
+
+export function onUnauthorized(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
+async function send(path: string, init?: RequestInit): Promise<Response> {
+  const token = session.load()?.token
   const res = await fetch(BASE + path, {
+    ...init,
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init?.headers ?? {}) },
+  })
+
+  //401 przy logowaniu to zwykły błąd formularza, wylogowuje tylko, gdy był token
+  if (res.status === 401 && token) unauthorizedHandler?.()
+  if (!res.ok) throw await toApiError(res)
+  return res
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await send(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   })
-
-  if (!res.ok) throw await toApiError(res)
 
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
@@ -49,8 +84,7 @@ function fileNameFrom(header: string | null): string | null {
 
 /** Pobiera plik przez fetch i zapisuje go w przeglądarce*/
 async function download(path: string, fallbackName: string): Promise<void> {
-  const res = await fetch(BASE + path)
-  if (!res.ok) throw await toApiError(res)
+  const res = await send(path)
 
   const url = URL.createObjectURL(await res.blob())
   const link = document.createElement('a')
@@ -61,7 +95,6 @@ async function download(path: string, fallbackName: string): Promise<void> {
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-
 type QueryValue = string | number | boolean | null | undefined
 
 function toQuery(params: Record<string, QueryValue>): string {
@@ -74,6 +107,16 @@ function toQuery(params: Record<string, QueryValue>): string {
 }
 
 export const api = {
+    login: (dto: { userName: string; password: string }) =>
+    request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify(dto) }),
+
+  users: () => request<User[]>('/users'),
+  createUser: (dto: UserCreate) => request<User>('/users', { method: 'POST', body: JSON.stringify(dto) }),
+  setUserPassword: (id: number, password: string) =>
+    request<void>(`/users/${id}/password`, { method: 'PUT', body: JSON.stringify({ password }) }),
+  setUserBlocked: (id: number, blocked: boolean) =>
+    request<void>(`/users/${id}/${blocked ? 'block' : 'unblock'}`, { method: 'POST' }),
+
   meta: () => request<Meta>('/meta'),
   teams: () => request<Team[]>('/teams'),
 

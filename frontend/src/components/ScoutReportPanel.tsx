@@ -28,7 +28,12 @@ const TEXT_FIELDS: { key: 'strengths' | 'weaknesses' | 'summary'; label: string;
 ]
 
 /**Raport skauta dodanego zawodnika: radar ocen 1-5 i opis; edycja w miejscu*/
-export function ScoutReportPanel({ playerId, initial }: { playerId: number; initial: ScoutReport | null }) {
+export function ScoutReportPanel({ playerId, initial, readOnly = false }: {
+  playerId: number
+  initial: ScoutReport | null
+  /**zawodnik innego skauta - uzytkownik nie moze edytowac(edytuje autor albo admin)*/
+  readOnly?: boolean
+}) {
   const [report, setReport] = useState<ScoutReport | null>(initial)
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<ScoutReportUpsert>(initial ?? EMPTY)
@@ -126,7 +131,7 @@ export function ScoutReportPanel({ playerId, initial }: { playerId: number; init
           Raport nie jest jeszcze uzupełniony. Wpisz mecz, na którym obserwowałeś zawodnika,
           oceń go w pięciu kategoriach (1–5) i opisz jego mocne i słabe strony.
         </p>
-        <button className="btn primary" onClick={startEdit}>Uzupełnij raport</button>
+        {!readOnly && <button className="btn primary" onClick={startEdit}>Uzupełnij raport</button>}
       </section>
     )
   }
@@ -139,7 +144,7 @@ export function ScoutReportPanel({ playerId, initial }: { playerId: number; init
         <h2>Raport skauta</h2>
         <span className="muted small">Aktualizacja: {formatDateTime(report.updatedAt)}</span>
         <div className="spacer" />
-        <button className="btn ghost" onClick={startEdit}>Edytuj raport</button>
+        {!readOnly && <button className="btn ghost" onClick={startEdit}>Edytuj raport</button>}
       </div>
       {(report.observedMatch || report.observedOn) && (
         <p className="report-observation">

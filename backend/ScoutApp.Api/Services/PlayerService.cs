@@ -6,10 +6,11 @@ using ScoutApp.Api.Domain.Enums;
 using ScoutApp.Api.Dtos;
 using ScoutApp.Api.Errors;
 using ScoutApp.Api.Options;
+using ScoutApp.Api.Auth;
 
 namespace ScoutApp.Api.Services;
 
-public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) : IPlayerService
+public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options, ICurrentUser currentUser) : IPlayerService
 {
     private readonly ScoutingOptions _opt = options.Value;
 
@@ -70,6 +71,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
                     .Include(x => x.WatchlistEntry)
                     .Include(x => x.SeasonStats)
                     .Include(x => x.ScoutReport)
+                    .Include(x => x.CreatedBy)
                     .FirstOrDefaultAsync(x => x.Id == id, ct)
                 ?? throw new NotFoundException("Zawodnik", id);
 
@@ -87,6 +89,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
             p.Id, p.FirstName, p.LastName, p.Position, p.DetailedPosition, p.Foot, p.BirthDate,
             p.Nationality, p.HeightCm, p.TeamId, p.Team?.Name, p.ClubName, p.MarketValueEur, p.PhotoUrl,
             p.Source, p.ExternalId, p.WatchlistEntry is not null, p.CreatedAt, p.UpdatedAt,
+            p.CreatedByUserId, p.CreatedBy?.DisplayName,
             statsDto, PlayerProfileBuilder.RadarKeys(p.Position, statsDto),
             p.ScoutReport is null ? null : ScoutReportService.ToDto(p.ScoutReport));
     }
@@ -96,7 +99,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
         await EnsureTeamExistsAsync(dto.TeamId, ct);
 
         var now = DateTime.UtcNow;
-        var player = new Player { Source = DataSource.Manual, CreatedAt = now, UpdatedAt = now };
+        var player = new Player { Source = DataSource.Manual, CreatedByUserId = currentUser.UserId, CreatedAt = now, UpdatedAt = now };
         ApplyAll(dto, player);
         db.Players.Add(player);
         await db.SaveChangesAsync(ct);
@@ -114,6 +117,7 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
 
         if (player.Source == DataSource.Manual)
         {
+            EnsureCanModify(player);
             await EnsureTeamExistsAsync(dto.TeamId, ct);
             ApplyAll(dto, player);
         }
@@ -133,9 +137,17 @@ public class PlayerService(AppDbContext db, IOptions<ScoutingOptions> options) :
             throw new ConflictException(
                 "Nie można usunąć zawodnika z importu",
                 "Dane z importu są tylko do odczytu. Usuwać można tylko zawodników dodanych ręcznie.");
+        EnsureCanModify(player);
 
         db.Players.Remove(player);
         await db.SaveChangesAsync(ct);
+    }
+
+    private void EnsureCanModify(Player player)
+    {
+        if (!currentUser.CanModify(player.CreatedByUserId))
+            throw new ForbiddenException("Brak uprawnień",
+                "Zawodnika może zmienić lub usunąć tylko skaut, który go dodał, albo administrator.");
     }
 
     ///<summary>Grupa porównawcza do percentyli: ten sam sezon, rozgrywki i pozycja, min. liczba minut</summary>

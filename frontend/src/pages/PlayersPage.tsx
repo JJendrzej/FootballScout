@@ -16,7 +16,7 @@ export type ListMode = 'base' | 'manual' | 'watched'
 
 const TITLES: Record<ListMode, string> = {
   base: 'Baza zawodników',
-  manual: 'Moi zawodnicy',
+  manual: 'Dodani zawodnicy',
   watched: 'Obserwowani zawodnicy',
 }
 

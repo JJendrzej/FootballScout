@@ -29,6 +29,9 @@ public class Player
     public decimal? MarketValueEur { get; set; }
     public string? PhotoUrl { get; set; }
 
+    public int? CreatedByUserId { get; set; }
+    public AppUser? CreatedBy { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
