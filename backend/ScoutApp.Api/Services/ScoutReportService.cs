@@ -4,10 +4,11 @@ using ScoutApp.Api.Domain.Entities;
 using ScoutApp.Api.Domain.Enums;
 using ScoutApp.Api.Dtos;
 using ScoutApp.Api.Errors;
+using ScoutApp.Api.Auth;
 
 namespace ScoutApp.Api.Services;
 
-public class ScoutReportService(AppDbContext db) : IScoutReportService
+public class ScoutReportService(AppDbContext db, ICurrentUser currentUser) : IScoutReportService
 {
     public async Task<ScoutReportDto> UpsertAsync(int playerId, ScoutReportUpsertDto dto, CancellationToken ct = default)
     {
@@ -20,6 +21,10 @@ public class ScoutReportService(AppDbContext db) : IScoutReportService
             throw new ConflictException(
                 "Raport tylko dla zawodników dodanych ręcznie",
                 "Zawodnicy z bazy StatsBomb są oceniani na podstawie statystyk; raport skauta mają tylko zawodnicy dodani ręcznie.");
+
+        if (!currentUser.CanModify(player.CreatedByUserId))
+            throw new ForbiddenException("Brak uprawnień",
+                "Raport może uzupełnić tylko skaut, który dodał zawodnika, albo administrator.");
 
         if (dto.ObservedOn > DateOnly.FromDateTime(DateTime.UtcNow))
             throw new FieldValidationException(nameof(dto.ObservedOn), "Data obserwacji nie może być z przyszłości.");

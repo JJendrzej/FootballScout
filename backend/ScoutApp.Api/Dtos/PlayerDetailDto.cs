@@ -8,5 +8,6 @@ public record PlayerDetailDto(
     int? TeamId, string? TeamName, string? ClubName, decimal? MarketValueEur, string? PhotoUrl,
     DataSource Source, string? ExternalId, bool IsWatched,
     DateTime CreatedAt, DateTime UpdatedAt,
+    int? CreatedByUserId, string? CreatedByName,
     SeasonStatsDto? Stats, IReadOnlyList<string> RadarKeys,
     ScoutReportDto? Report);

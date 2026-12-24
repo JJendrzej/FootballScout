@@ -20,6 +20,9 @@ services:
     environment:
       ConnectionStrings__Default: "Host=db;Port=5432;Database=scoutapp;Username=scout;Password=scout;GSS Encryption Mode=Disable"
       ASPNETCORE_ENVIRONMENT: Development
+      #opcjonalnie z pliku .env; puste = klucz JWT losowany przy starcie, hasło admina generowane i pokazane w logu
+      Jwt__Key: ${JWT_KEY:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
     ports:
       - "5080:8080"
     depends_on:

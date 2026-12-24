@@ -108,6 +108,8 @@ export interface PlayerDetail {
   isWatched: boolean
   createdAt: string
   updatedAt: string
+  createdByUserId: number | null
+  createdByName: string | null
   stats: SeasonStats | null
   radarKeys: string[]
   report: ScoutReport | null
@@ -154,12 +156,38 @@ export interface Note {
   rating: number | null
   createdAt: string
   updatedAt: string
+  authorId: number | null
+  authorName: string | null
 }
 
 export interface NoteUpsert {
   content: string
   rating: number | null
 }
+
+export type Role = 'Admin' | 'Scout'
+ 
+export interface User {
+  id: number
+  userName: string
+  displayName: string
+  roles: Role[]
+  createdAt: string
+  isBlocked: boolean
+}
+ 
+export interface AuthResponse {
+  token: string
+  expiresAt: string
+  user: User
+}
+ 
+export interface UserCreate {
+  displayName: string
+  userName: string
+  password: string
+}
+
 
 export type MatchResult = 'Win' | 'Draw' | 'Loss'
 

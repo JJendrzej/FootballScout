@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { useAuth } from '../auth/AuthContext'
 import { Avatar, ErrorBox, Loading, PercentileBar, WatchButton } from '../components/Common'
 import { NotesPanel } from '../components/NotesPanel'
 import { RadarProfile } from '../components/RadarProfile'
@@ -18,6 +19,7 @@ export function PlayerDetailPage() {
   const [player, setPlayer] = useState<PlayerDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pdfBusy, setPdfBusy] = useState(false)
+  const { canModify } = useAuth()
 
   useEffect(() => {
     setPlayer(null)
@@ -28,6 +30,8 @@ export function PlayerDetailPage() {
   if (!player) return <Loading />
 
   const fullName = `${player.firstName} ${player.lastName}`
+  //zawodnika z importu (pola skauta) edytuje każdy, dodanego ręcznie – autor albo admin
+  const canEdit = player.source === 'Import' || canModify(player.createdByUserId)
   const isManual = player.source === 'Manual'
   const club = player.teamName ?? player.clubName
   const showPersonal = (meta?.showPersonalData ?? false) || isManual
@@ -56,7 +60,7 @@ export function PlayerDetailPage() {
   return (
     <div className="detail">
       <Link to={isManual ? '/my-players' : '/players'} className="back">
-        ← {isManual ? 'Moi zawodnicy' : 'Baza zawodników'}
+        ← {isManual ? 'Dodani zawodnicy' : 'Baza zawodników'}
       </Link>
 
       <section className="card profile">
@@ -68,6 +72,7 @@ export function PlayerDetailPage() {
           <p className="muted">
             {player.detailedPosition ?? positionLabel(meta, player.position)}
             {club && <> · {club}</>}
+            {player.createdByName && <> · dodany przez: {player.createdByName}</>}
           </p>
           <dl className="facts">
             {showPersonal &&<div><dt>Data urodzenia</dt><dd>{formatDate(player.birthDate)}</dd></div>}
@@ -80,14 +85,14 @@ export function PlayerDetailPage() {
         <div className="profile-actions">
           <WatchButton playerId={player.id} watched={player.isWatched} withLabel />
           <button className="btn ghost" onClick={handlePdf} disabled={pdfBusy}>
-          {pdfBusy ? 'Generuję' : 'Pobierz PDF'}</button>
-          <Link to={`/players/${player.id}/edit`} className="btn ghost">Edytuj</Link>
-          {isManual && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
+          {pdfBusy ? 'Generuję' : 'Pobierz Raport'}</button>
+          {canEdit && <Link to={`/players/${player.id}/edit`} className="btn ghost">Edytuj</Link>}
+          {isManual && canEdit && <button className="btn ghost danger" onClick={handleDelete}>Usuń</button>}
         </div>
       </section>
 
       {isManual ? (
-        <ScoutReportPanel playerId={player.id} initial={player.report} />
+        <ScoutReportPanel playerId={player.id} initial={player.report} readOnly={!canEdit} />
       ) : player.stats ? (
         <StatsSection
           player={player}

@@ -8,6 +8,8 @@ public class Note
     public string Content { get; set; } = "";
     ///<summary>Ocena skauta w skali 1–10</summary>
     public int? Rating { get; set; }
+    public int? AuthorId { get; set; }
+    public AppUser? Author { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

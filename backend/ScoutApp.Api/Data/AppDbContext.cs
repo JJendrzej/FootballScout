@@ -1,11 +1,13 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ScoutApp.Api.Domain.Entities;
 using Match = ScoutApp.Api.Domain.Entities.Match;
 
 namespace ScoutApp.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser, IdentityRole<int>, int>(options)
 {
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Player> Players => Set<Player>();
@@ -18,6 +20,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        //konfiguracja tabel Identity, potem własne encje
+        base.OnModelCreating(b);
+
+        //krótsze nazwy tabel Identity
+        b.Entity<AppUser>(e =>
+        {
+            e.ToTable("users");
+            e.Property(u => u.DisplayName).HasMaxLength(100).IsRequired();
+        });
+        b.Entity<IdentityRole<int>>().ToTable("roles");
+        b.Entity<IdentityUserRole<int>>().ToTable("user_roles");
+        b.Entity<IdentityUserClaim<int>>().ToTable("user_claims");
+        b.Entity<IdentityUserLogin<int>>().ToTable("user_logins");
+        b.Entity<IdentityUserToken<int>>().ToTable("user_tokens");
+        b.Entity<IdentityRoleClaim<int>>().ToTable("role_claims");
+
         b.Entity<Team>(e =>
         {
             e.Property(t => t.Name).HasMaxLength(120).IsRequired();
@@ -46,6 +64,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             e.HasOne(p => p.Team).WithMany(t => t.Players)
                 .HasForeignKey(p => p.TeamId).OnDelete(DeleteBehavior.SetNull);
+            //gdyby konto zostało usunięte nie usuwa dodanych zawodników, znika tylko podpis
+            e.HasOne(p => p.CreatedBy).WithMany()
+                .HasForeignKey(p => p.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<PlayerSeasonStats>(e =>
@@ -62,6 +83,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(n => n.Content).HasMaxLength(4000).IsRequired();
             e.HasOne(n => n.Player).WithMany(p => p.Notes)
                 .HasForeignKey(n => n.PlayerId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(n => n.Author).WithMany()
+                .HasForeignKey(n => n.AuthorId).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<WatchlistEntry>(e =>

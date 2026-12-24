@@ -245,6 +245,7 @@ public class PlayerReportDocument(PlayerReportModel model) : IDocument
             t.Span("Obserwacja: ").SemiBold();
             t.Span(r.ObservedMatch ?? "—");
             if (r.ObservedOn is { } d) t.Span($", {d:dd.MM.yyyy}");
+            if (P.CreatedByName is { } author) t.Span($" · skaut: {author}");
         });
 
         var ratings = new List<(string Label, int? Value)>
@@ -287,6 +288,7 @@ public class PlayerReportDocument(PlayerReportModel model) : IDocument
                 col.Item().PaddingBottom(5).Text(t =>
                 {
                     t.Span(n.CreatedAt.ToString("dd.MM.yyyy")).FontColor(Muted);
+                    if (n.AuthorName is { } author) t.Span($", {author}").FontColor(Muted); 
                     if (n.Rating is { } rating) t.Span($" (ocena {rating}/10)").FontColor(Muted);
                     t.Span(" – " + n.Content);
                 });

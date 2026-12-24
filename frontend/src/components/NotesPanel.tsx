@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
+import { useAuth } from '../auth/AuthContext'
 import { formatDateTime } from '../format'
 import type { Note } from '../types'
 
 const RATINGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 export function NotesPanel({ playerId }: { playerId: number }) {
+  const { canModify } = useAuth()
   const [notes, setNotes] = useState<Note[]>([])
   const [content, setContent] = useState('')
   const [rating, setRating] = useState<number | null>(null)
@@ -90,11 +92,16 @@ export function NotesPanel({ playerId }: { playerId: number }) {
           {notes.map((n) => (
             <li key={n.id} className={editingId === n.id ? 'editing' : ''}>
               <div className="note-head">
-                <span className="muted">{formatDateTime(n.createdAt)}</span>
+                <span className="muted">
+                  {n.authorName && <strong className="note-author">{n.authorName}</strong>}
+                  {formatDateTime(n.createdAt)}
+                </span>
                 {n.rating != null && <span className="rating">{n.rating}/10</span>}
                 <div className="spacer" />
-                <button className="link-btn" onClick={() => startEdit(n)}>Edytuj</button>
-                <button className="link-btn danger" onClick={() => remove(n.id)}>Usuń</button>
+                {canModify(n.authorId) && <>
+                  <button className="link-btn" onClick={() => startEdit(n)}>Edytuj</button>
+                  <button className="link-btn danger" onClick={() => remove(n.id)}>Usuń</button>
+                </>}
               </div>
               <p>{n.content}</p>
             </li>
